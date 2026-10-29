@@ -1,6 +1,5 @@
 module Main exposing (main)
 
-import Array exposing (Array)
 import Browser
 import Browser.Navigation as Nav
 import Html exposing (..)
@@ -8,6 +7,7 @@ import Html.Events
 import Http
 import Json.Decode as D
 import Url exposing (Url)
+import Url exposing (Protocol(..))
 
 
 
@@ -96,7 +96,7 @@ type alias Model =
 init : () -> Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ url key =
     ( { key = key, url = url, cinema = Loading }
-    , fetchUser 1
+    , fetchCinema
     )
 
 
@@ -104,20 +104,69 @@ init _ url key =
 -- HTTP
 
 
-fetchUser : Int -> Cmd Msg
-fetchUser id =
+-- fetchUser : Int -> Cmd Msg
+-- fetchUser id =
+--     Http.get
+--         { url = "/xxx/" ++ String.fromInt id
+--         , expect = Http.expectJson GotXxx cinemaDecoder
+--         }
+
+fetchCinema : Cmd Msg
+fetchCinema =
     Http.get
-        { url = "/users/" ++ String.fromInt id
-        , expect = Http.expectJson GotUser userDecoder
-        }
+    { url = "/all"
+    , expect = Http.expectJson GotCinema cinemaDecoder
+    }
 
+nextIdDecoder : D.Decoder NextId
+nextIdDecoder =
+    D.map4 NextId
+        (D.field "screen" D.int)
+        (D.field "movie" D.int)
+        (D.field "showing" D.int)
+        (D.field "layout" D.int)
 
-userDecoder : D.Decoder User
-userDecoder =
-    D.map3 User
+showingDecoder : D.Decoder Showing
+showingDecoder =
+    D.map5 Showing
         (D.field "id" D.int)
-        (D.field "name" D.string)
-        (D.field "role" D.string)
+        (D.field "screen_id" D.int)
+        (D.field "movie_id" D.int)
+        (D.field "time" D.int)
+        (D.field "flags" (D.list D.string))
+
+screenDecoder : D.Decoder Screen
+screenDecoder =
+    D.map2 Screen
+        (D.field "id" D.int)
+        (D.field "layout_id" D.int)
+
+layoutDecoder : D.Decoder Layout
+layoutDecoder =
+    D.map2 Layout
+        (D.field "id" D.int)
+        (D.field "layout_id" (D.list D.string))
+
+movieDecoder : D.Decoder Movie
+movieDecoder =
+    D.map8 Movie
+    (D.field "id"           D.int)
+    (D.field "title"        D.string)
+    (D.field "minutes"      D.int)
+    (D.field "release_year" D.int)
+    (D.field "description"  D.string)
+    (D.field "age_rating"   D.int)
+    (D.field "image_link"   D.string)
+    (D.field "trailer_link" D.string)
+
+cinemaDecoder : D.Decoder Cinema
+cinemaDecoder =
+    D.map5 Cinema
+        (D.field "next_id" nextIdDecoder)
+        (D.field "showings" (D.list showingDecoder))
+        (D.field "screens" (D.list screenDecoder))
+        (D.field "layouts" (D.list layoutDecoder))
+        (D.field "movies" (D.list movieDecoder))
 
 
 
@@ -128,7 +177,7 @@ userDecoder =
 type Msg
     = LinkClicked Browser.UrlRequest
     | UrlChanged Url
-    | GotUser (Result Http.Error User)
+    | GotCinema (Result Http.Error Cinema)
     | Refetch
 
 
@@ -144,14 +193,14 @@ update msg model =
         UrlChanged url ->
             ( { model | url = url }, Cmd.none )
 
-        GotUser (Ok user) ->
-            ( { model | user = Success user }, Cmd.none )
+        GotCinema (Ok cinema) ->
+            ( { model | cinema = Success cinema }, Cmd.none )
 
-        GotUser (Err err) ->
-            ( { model | user = Failure err }, Cmd.none )
+        GotCinema (Err err) ->
+            ( { model | cinema = Failure err }, Cmd.none )
 
         Refetch ->
-            ( { model | user = Loading, global_id = model.global_id + 1 }, fetchUser (Basics.modBy (users + 1) model.global_id) )
+            ( { model | cinema = Loading }, fetchCinema )
 
 
 
@@ -162,17 +211,16 @@ view : Model -> Browser.Document Msg
 view model =
     { title = "elm+backend"
     , body =
-        [ case model.user of
+        [ case model.cinema of
             Loading ->
                 text "Loading..."
 
             Failure _ ->
-                --/purpose of the underscore?
                 text "Something went wrong."
 
             Success user ->
                 div []
-                    [ h1 [] [ text user.name ]
+                    [ h1 [] [ text Cinema.nextId ]
                     , button [ Html.Events.onClick Refetch ] [ text "Reload" ]
                     ]
         ]
