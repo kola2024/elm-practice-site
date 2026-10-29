@@ -263,9 +263,17 @@ viewMovieCard movie =
             , p [] [ text movie.description ]
             ]
         , div [{- bottom half -}]
-            []
+            [ ul [] (List.map viewShowing cinema)
+
+            ]
         --, a [ Attr.href movie.trailer_link ] [ text "trailer" ] --maybe not for simple start. prob img would be clickable for this anyway 
         ]
+
+viewShowing : Showing -> Html msg
+viewShowing showing =
+    div [ Attr.class "showing" ] [
+
+    ]
 
 
 
@@ -278,7 +286,12 @@ findById id items =
         |> List.filter (\item -> item.id == id)
         |> List.head
 
-findShowingsByMovieId : Int -> List { Showing | id : Int }
+findShowingsByMovie : Int -> List Showing -> List Showing
+findShowingsByMovie id showings =
+    showings
+        |> List.filter (\showing -> showing.movie_id == id)
+
+
 
 
 -- LESS SIMPLE FUNCTIONS
