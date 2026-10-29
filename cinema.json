@@ -1,0 +1,80 @@
+{
+    "next_id": {
+        "screen": 3,
+        "movie": 3,
+        "showing": 3,
+        "layout": 3
+    },
+    "showings": [
+        {
+            "id": 1,
+            "screen_id": 1,
+            "movie_id": 1,
+            "time": 1793192400,
+            "flags": [
+                "3D",
+                "COLORBLIND"
+            ]
+        },
+        {
+            "id": 2,
+            "screen_id": 2,
+            "movie_id": 2,
+            "time": 1793212200,
+            "flags": [
+                "3D",
+                "BLIND"
+            ]
+        }
+    ],
+    "screens": [
+        {
+            "id": 1,
+            "layout_id": 1
+        },
+        {
+            "id": 2,
+            "layout_id": 2
+        }
+    ],
+    "layouts": [
+        {
+            "id": 1,
+            "data": [
+                ".|||.|||.",
+                ".|||.|||.",
+                ".W||.||W."
+            ]
+        },
+        {
+            "id": 2,
+            "data": [
+                ".|||||.|||||.",
+                ".|||||.|||||.",
+                "..W|||.|||W.."
+            ]
+        }
+    ],
+    "movies": [
+        {
+            "id": 1,
+            "title": "Batman 2: Revenge of the Bats",
+            "minutes": 123,
+            "release_year": 1998,
+            "description": "Batman and friends fight off an invasion of bats.",
+            "age_rating": 18,
+            "image_link": "https://internal-example-link",
+            "trailer_link": "https://internal-example-link"
+        },
+        {
+            "id": 2,
+            "title": "Batman 3: The Bats are Back",
+            "minutes": 168,
+            "release_year": 2004,
+            "description": "The bats are back. And they're not happy.",
+            "age_rating": 19,
+            "image_link": "https://internal-example-link",
+            "trailer_link": "https://internal-example-link"
+        }
+    ]
+}

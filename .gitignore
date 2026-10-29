@@ -1,0 +1,5 @@
+*.txt
+*.js
+*.exe
+elm-stuff/
+odin-http/
