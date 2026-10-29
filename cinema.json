@@ -62,9 +62,9 @@
             "minutes": 123,
             "release_year": 1998,
             "description": "Batman and friends fight off an invasion of bats.",
-            "age_rating": 18,
-            "image_link": "https://internal-example-link",
-            "trailer_link": "https://internal-example-link"
+            "age_rating": "18",
+            "image_link": "assets/movies/1.jpg",
+            "trailer_link": "https://example.com"
         },
         {
             "id": 2,
@@ -72,9 +72,9 @@
             "minutes": 168,
             "release_year": 2004,
             "description": "The bats are back. And they're not happy.",
-            "age_rating": 19,
-            "image_link": "https://internal-example-link",
-            "trailer_link": "https://internal-example-link"
+            "age_rating": "19",
+            "image_link": "assets/movies/2.jpg",
+            "trailer_link": "https://example.com"
         }
     ]
 }

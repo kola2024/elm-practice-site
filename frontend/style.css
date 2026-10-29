@@ -1,3 +1,13 @@
-body {
-    
+.movie-card {
+
+}
+
+.movie-card img {
+    width: 100px;
+    height: 200px;
+    object-fit: fill;
+}
+
+.movie-card button {
+
 }

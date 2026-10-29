@@ -55,7 +55,7 @@ Movie :: struct {
 	minutes:      int,
 	release_year: int,
 	description:  string,
-	age_rating:   int,
+	age_rating:   string,
 	image_link:   string,
 	trailer_link: string,
 }

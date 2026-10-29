@@ -3,11 +3,11 @@ module Main exposing (main)
 import Browser
 import Browser.Navigation as Nav
 import Html exposing (..)
+import Html.Attributes as Attr
 import Html.Events
 import Http
 import Json.Decode as D
-import Url exposing (Url)
-import Url exposing (Protocol(..))
+import Url exposing (Protocol(..), Url)
 
 
 
@@ -74,7 +74,7 @@ type alias Movie =
     , minutes : Int
     , release_year : Int
     , description : String
-    , age_rating : Int
+    , age_rating : String
     , image_link : String
     , trailer_link : String
     }
@@ -89,21 +89,21 @@ type Remote a
 type alias Model =
     { key : Nav.Key
     , url : Url
+    , time : Int
     , cinema : Remote Cinema
     }
 
 
 init : () -> Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ url key =
-    ( { key = key, url = url, cinema = Loading }
+    ( { key = key, url = url, time = 1767225600, cinema = Loading }
+      --time: 1/1/26 00:00
     , fetchCinema
     )
 
 
 
 -- HTTP
-
-
 -- fetchUser : Int -> Cmd Msg
 -- fetchUser id =
 --     Http.get
@@ -111,12 +111,14 @@ init _ url key =
 --         , expect = Http.expectJson GotXxx cinemaDecoder
 --         }
 
+
 fetchCinema : Cmd Msg
 fetchCinema =
     Http.get
-    { url = "/all"
-    , expect = Http.expectJson GotCinema cinemaDecoder
-    }
+        { url = "/all"
+        , expect = Http.expectJson GotCinema cinemaDecoder
+        }
+
 
 nextIdDecoder : D.Decoder NextId
 nextIdDecoder =
@@ -125,6 +127,7 @@ nextIdDecoder =
         (D.field "movie" D.int)
         (D.field "showing" D.int)
         (D.field "layout" D.int)
+
 
 showingDecoder : D.Decoder Showing
 showingDecoder =
@@ -135,29 +138,33 @@ showingDecoder =
         (D.field "time" D.int)
         (D.field "flags" (D.list D.string))
 
+
 screenDecoder : D.Decoder Screen
 screenDecoder =
     D.map2 Screen
         (D.field "id" D.int)
         (D.field "layout_id" D.int)
 
+
 layoutDecoder : D.Decoder Layout
 layoutDecoder =
     D.map2 Layout
         (D.field "id" D.int)
-        (D.field "layout_id" (D.list D.string))
+        (D.field "data" (D.list D.string))
+
 
 movieDecoder : D.Decoder Movie
 movieDecoder =
     D.map8 Movie
-    (D.field "id"           D.int)
-    (D.field "title"        D.string)
-    (D.field "minutes"      D.int)
-    (D.field "release_year" D.int)
-    (D.field "description"  D.string)
-    (D.field "age_rating"   D.int)
-    (D.field "image_link"   D.string)
-    (D.field "trailer_link" D.string)
+        (D.field "id" D.int)
+        (D.field "title" D.string)
+        (D.field "minutes" D.int)
+        (D.field "release_year" D.int)
+        (D.field "description" D.string)
+        (D.field "age_rating" D.string)
+        (D.field "image_link" D.string)
+        (D.field "trailer_link" D.string)
+
 
 cinemaDecoder : D.Decoder Cinema
 cinemaDecoder =
@@ -197,6 +204,10 @@ update msg model =
             ( { model | cinema = Success cinema }, Cmd.none )
 
         GotCinema (Err err) ->
+            let
+                _ =
+                    Debug.log "http err:" err
+            in
             ( { model | cinema = Failure err }, Cmd.none )
 
         Refetch ->
@@ -216,12 +227,58 @@ view model =
                 text "Loading..."
 
             Failure _ ->
-                text "Something went wrong."
+                text "couldnt do it"
 
-            Success user ->
+            Success cinema ->
                 div []
-                    [ h1 [] [ text Cinema.nextId ]
+                    [ ul [] (List.map viewMovieCard cinema.movies)
                     , button [ Html.Events.onClick Refetch ] [ text "Reload" ]
                     ]
         ]
     }
+
+
+
+{- css:
+   movie card is split into 3 sections: top left, top right, and bottom
+   top left: image
+   top right: rating (button for now as placeholder graphic) and title
+              description directly under
+   bottom half: dedicated to showings (not currently here)
+-}
+
+
+viewMovieCard :
+    Movie
+    -> Html msg --
+viewMovieCard movie =
+    div [ Attr.class "movie-card" ]
+        [ div [{- top left -}]
+            [ img [ Attr.src movie.image_link ] []
+            ]
+        , div [{- top right -}]
+            [ button [] [ text movie.age_rating ]
+            , h1 [] [ text (movie.title ++ " (" ++ (String.fromInt movie.release_year) ++ ")") ]
+            , p [] [ text ((String.fromInt movie.minutes) ++ "m") ]
+            , p [] [ text movie.description ]
+            ]
+        , div [{- bottom half -}]
+            []
+        --, a [ Attr.href movie.trailer_link ] [ text "trailer" ] --maybe not for simple start. prob img would be clickable for this anyway 
+        ]
+
+
+
+-- SIMPLE FUNCTIONS
+
+
+findById : Int -> List { a | id : Int } -> Maybe { a | id : Int }
+findById id items =
+    items
+        |> List.filter (\item -> item.id == id)
+        |> List.head
+
+findShowingsByMovieId : Int -> List { Showing | id : Int }
+
+
+-- LESS SIMPLE FUNCTIONS
