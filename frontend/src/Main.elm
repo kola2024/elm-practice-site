@@ -7,6 +7,7 @@ import Html.Attributes as Attr
 import Html.Events
 import Http
 import Json.Decode as D
+import Time
 import Url exposing (Protocol(..), Url)
 
 
@@ -230,8 +231,8 @@ view model =
                 text "couldnt do it"
 
             Success cinema ->
-                div []
-                    [ ul [] (List.map viewMovieCard cinema.movies)
+                div [ Attr.class "movies" ] --unecessary div?
+                    [ div [ Attr.class "movie-cards" ] (List.map (viewMovieCard cinema) cinema.movies)
                     , button [ Html.Events.onClick Refetch ] [ text "Reload" ]
                     ]
         ]
@@ -249,31 +250,47 @@ view model =
 
 
 viewMovieCard :
-    Movie
+    Cinema
+    -> Movie
     -> Html msg --
-viewMovieCard movie =
+viewMovieCard cinema movie =
     div [ Attr.class "movie-card" ]
-        [ div [{- top left -}]
+        [ div [ Attr.class "movie-image" ]
             [ img [ Attr.src movie.image_link ] []
             ]
-        , div [{- top right -}]
-            [ button [] [ text movie.age_rating ]
-            , h1 [] [ text (movie.title ++ " (" ++ (String.fromInt movie.release_year) ++ ")") ]
-            , p [] [ text ((String.fromInt movie.minutes) ++ "m") ]
+        , div [ Attr.class "movie-info" ]
+            [ h2 [] [ text (movie.title ++ " (" ++ String.fromInt movie.release_year ++ ")") ]
+            , div [ Attr.class "movie-sub-info" ]
+                [ button [] [ text movie.age_rating ]
+                , p [] [ text (String.fromInt movie.minutes ++ "m") ]
+                ]
             , p [] [ text movie.description ]
             ]
-        , div [{- bottom half -}]
-            [ ul [] (List.map viewShowing cinema)
+        , div [ Attr.class "movie-showings" ]
+            (List.map viewShowing (findShowingsByMovie movie.id cinema.showings))
 
-            ]
-        --, a [ Attr.href movie.trailer_link ] [ text "trailer" ] --maybe not for simple start. prob img would be clickable for this anyway 
+        --, a [ Attr.href movie.trailer_link ] [ text "trailer" ] --maybe not for simple start. prob img would be clickable for this anyway
         ]
+
 
 viewShowing : Showing -> Html msg
 viewShowing showing =
-    div [ Attr.class "showing" ] [
+    let
+        posix : Time.Posix
+        posix =
+            Time.millisToPosix (showing.time * 1000)
 
-    ]
+        hour : Int
+        hour =
+            Time.toHour Time.utc posix
+
+        minute : Int
+        minute =
+            Time.toMinute Time.utc posix
+    in
+    div [ Attr.class "showing" ]
+        [ button [] [ text (String.fromInt hour ++ ":" ++ String.fromInt minute) ]
+        ]
 
 
 
@@ -286,11 +303,11 @@ findById id items =
         |> List.filter (\item -> item.id == id)
         |> List.head
 
+
 findShowingsByMovie : Int -> List Showing -> List Showing
 findShowingsByMovie id showings =
     showings
         |> List.filter (\showing -> showing.movie_id == id)
-
 
 
 

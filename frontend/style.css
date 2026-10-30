@@ -1,13 +1,79 @@
-.movie-card {
 
+.movies {
+    /* display: flex;
+    justify-content: center; */
 }
 
-.movie-card img {
+.movie-cards {
+    max-width: 750px;
+    /* display: flex; */
+    align-content: center;
+    /* width: fit-content; */
+    margin: 0 auto;
+}
+
+.movie-card {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    grid-template-areas:
+        "image   info   info"
+        "showings1 showings   showings";
+    gap: 1rem;
+}
+
+/* unsure on this one. it does OBJECTIVELY IMPROVE thin screen experience though */
+@media (max-width: 500px) {
+  .movie-card {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "image"
+      "info"
+      "showings";
+  }
+}
+
+.movie-image {
+    grid-area: image;
+}
+
+.movie-info {
+    grid-area: info;
+}
+
+.movie-sub-info {
+    margin-top: -20px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+}
+
+.movie-sub-info button {
+    text-align: center;
+    height: 35px;
+    width: 35px;
+    font-size: small;
+}
+
+.movie-showings {
+    grid-area: showings;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.movie-showings button {
+    height: 40px;
     width: 100px;
+    font-size: larger;
+}
+
+.movie-image img {
+    padding-top: 20px;
+    width: 150px;
     height: 200px;
     object-fit: fill;
-}
-
-.movie-card button {
-
+    display: block;
 }
