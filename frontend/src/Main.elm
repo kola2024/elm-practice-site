@@ -2,11 +2,13 @@ module Main exposing (main)
 
 import Browser
 import Browser.Navigation as Nav
+import CustomUtils as U
 import Html exposing (..)
 import Html.Attributes as Attr
 import Html.Events
 import Http
 import Json.Decode as D
+import Set exposing (Set)
 import Time
 import Url exposing (Protocol(..), Url)
 
@@ -52,7 +54,7 @@ type alias Showing =
     { id : Int
     , screen_id : Int
     , movie_id : Int
-    , time : Int
+    , time : Time.Posix
     , flags : List String
     }
 
@@ -90,14 +92,14 @@ type Remote a
 type alias Model =
     { key : Nav.Key
     , url : Url
-    , time : Int
+    , time : Time.Posix
     , cinema : Remote Cinema
     }
 
 
 init : () -> Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ url key =
-    ( { key = key, url = url, time = 1767225600, cinema = Loading }
+    ( { key = key, url = url, time = Time.millisToPosix (1767225600 * 1000), cinema = Loading }
       --time: 1/1/26 00:00
     , fetchCinema
     )
@@ -121,6 +123,12 @@ fetchCinema =
         }
 
 
+posixDecoder : D.Decoder Time.Posix
+posixDecoder =
+    D.int
+        |> D.map (\seconds -> Time.millisToPosix (seconds * 1000))
+
+
 nextIdDecoder : D.Decoder NextId
 nextIdDecoder =
     D.map4 NextId
@@ -136,7 +144,7 @@ showingDecoder =
         (D.field "id" D.int)
         (D.field "screen_id" D.int)
         (D.field "movie_id" D.int)
-        (D.field "time" D.int)
+        (D.field "time" posixDecoder)
         (D.field "flags" (D.list D.string))
 
 
@@ -224,12 +232,12 @@ view model =
                 text "Loading..."
 
             Failure err ->
-                text (httpErrorToString err)
+                text (U.httpErrorToString err)
 
             Success cinema ->
                 div [ Attr.class "movies" ]
                     --unecessary div?
-                    [ div [ Attr.class "movie-cards" ] (List.map (viewMovieCard cinema) cinema.movies)
+                    [ div [ Attr.class "movie-cards" ] (List.map (viewMovieCard Time.utc cinema) cinema.movies)
                     , button [ Html.Events.onClick Refetch ] [ text "Reload" ]
                     ]
         ]
@@ -247,14 +255,14 @@ view model =
 
 
 viewMovieCard :
-    Cinema
+    Time.Zone
+    -> Cinema
     -> Movie
-    -> Html msg --
-viewMovieCard cinema movie =
+    -> Html msg
+viewMovieCard zone cinema movie =
     div [ Attr.class "movie-card" ]
         [ div [ Attr.class "movie-image" ]
-            [ img [ Attr.src movie.image_link ] []
-            ]
+            [ img [ Attr.src movie.image_link ] [] ]
         , div [ Attr.class "movie-info" ]
             [ h2 [] [ text (movie.title ++ " (" ++ String.fromInt movie.release_year ++ ")") ]
             , div [ Attr.class "movie-sub-info" ]
@@ -263,42 +271,108 @@ viewMovieCard cinema movie =
                 ]
             , p [] [ text movie.description ]
             ]
-        , div [ Attr.class "movie-showings" ]
-            (List.map viewShowing (findShowingsByMovie movie.id cinema.showings))
+        , viewMovieShowings zone (findShowingsByMovie movie.id cinema.showings) --old
 
         --, a [ Attr.href movie.trailer_link ] [ text "trailer" ] --maybe not for simple start. prob img would be clickable for this anyway
         ]
 
 
-viewShowing : Showing -> Html msg
-viewShowing showing =
+viewMovieShowings :
+    Time.Zone
+    -> List Showing
+    -> Html msg --pass zone all the way through ?
+viewMovieShowings zone movieShowings =
+    div [ Attr.class "movie-showings" ]
+        (List.map (viewDay zone movieShowings) (uniqueDates zone movieShowings))
+
+--fts
+uniqueDates : Time.Zone -> List Showing -> List ( Int, Int, Int )
+uniqueDates zone showings =
+    Set.toList (Set.fromList (List.map (dateLambda zone) showings)) --@lambda
+dateLambda : Time.Zone -> Showing -> ( Int, Int, Int )
+dateLambda zone showing =
+    U.dateFromPosix zone showing.time
+
+--ViewDate :
+viewDay : Time.Zone -> List Showing -> ( Int, Int, Int ) -> Html msg
+viewDay zone showings date =
     let
-        posix : Time.Posix
-        posix =
-            Time.millisToPosix (showing.time * 1000)
-
-        hour : Int
-        hour =
-            Time.toHour Time.utc posix
-
-        minute : Int
-        minute =
-            Time.toMinute Time.utc posix
+        dayShowings =
+            List.filter (isOnDate zone date) showings
     in
+    div [ Attr.class "day" ]
+        [ h3 [] [ text (formatDate date) ]
+        , div [ Attr.class "flag-showings" ]
+            (List.map (viewFlagGroup zone dayShowings) (uniqueFlags dayShowings))
+        ]
+uniqueFlags : List Showing -> List String
+uniqueFlags showings =
+    Set.toList (Set.fromList (List.map concatFlags showings))
+isOnDate : Time.Zone -> ( Int, Int, Int ) -> Showing -> Bool
+isOnDate zone date showing =
+    dateLambda zone showing == date
+
+formatDate : ( Int, Int, Int ) -> String
+formatDate ( year, month, day ) =
+    String.fromInt day ++ "/" ++ String.fromInt month ++ "/" ++ String.fromInt year
+
+viewFlagGroup : Time.Zone -> List Showing -> String -> Html msg
+viewFlagGroup zone dayShowings flag =
+    let
+        groupShowings =
+            List.filter (hasFlag flag) dayShowings
+    in
+    div [ Attr.class "flag-group" ]
+        [ h4 [] [ text (flag) ]
+        , div [] (List.map (viewShowing zone) groupShowings)
+        ]
+hasFlag : String -> Showing -> Bool
+hasFlag flag showing =
+    concatFlags showing == flag
+
+
+viewShowing : Time.Zone -> Showing -> Html msg
+viewShowing zone showing =
     div [ Attr.class "showing" ]
-        [ button [] [ text (zeroPad hour ++ ":" ++ zeroPad minute) ]
+        [ button []
+            [ text
+                (U.zeroPad (Time.toHour zone showing.time)
+                    ++ ":"
+                    ++ U.zeroPad (Time.toMinute zone showing.time)
+                )
+            ]
         ]
 
 
 
--- SIMPLE FUNCTIONS
+--outdated
+--viewDateShowings :
 
 
-findById : Int -> List { a | id : Int } -> Maybe { a | id : Int }
-findById id items =
-    items
-        |> List.filter (\item -> item.id == id)
-        |> List.head
+concatFlags : Showing -> String
+concatFlags showing =
+    String.join " " showing.flags
+
+
+
+-- uniqueFlags :
+--     List (List String)
+--     -> List String --alternatively, replace L(LS) with just an LS and apply concat before use
+-- uniqueFlags flags =
+
+-- viewShowing : Showing -> Html msg
+-- viewShowing showing =
+--     let
+--         hour : Int
+--         hour =
+--             Time.toHour Time.utc showing.time
+--         minute : Int
+--         minute =
+--             Time.toMinute Time.utc showing.time
+--     in
+--     div [ Attr.class "showing" ]
+--         [ button [] [ text (zeroPad hour ++ ":" ++ zeroPad minute) ]
+--         ]
 
 
 findShowingsByMovie : Int -> List Showing -> List Showing
@@ -307,25 +381,15 @@ findShowingsByMovie id showings =
         |> List.filter (\showing -> showing.movie_id == id)
 
 
-httpErrorToString : Http.Error -> String
-httpErrorToString err =
-    case err of
-        Http.BadBody msg ->
-            "bad body: " ++ msg
 
-        Http.BadStatus status ->
-            "bad status: " ++ String.fromInt status
+--set of dates for a given movie
 
-        Http.BadUrl url ->
-            "bad url: " ++ url
 
-        Http.Timeout ->
-            "timeout"
+findShowingsByDate : ( Int, Int, Int ) -> List Showing -> List Showing
+findShowingsByDate date movieShowings =
+    movieShowings
+        |> List.filter (\showing -> U.dateFromPosix Time.utc showing.time == date)
 
-        Http.NetworkError ->
-            "network error"
 
-zeroPad : Int -> String
-zeroPad n =
-    String.padLeft 2 '0' (String.fromInt n)
 
+--list of flags for a given date
