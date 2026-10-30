@@ -240,12 +240,12 @@ view model =
 
 
 
-{- css:
+{- css plan:
    movie card is split into 3 sections: top left, top right, and bottom
    top left: image
    top right: rating (button for now as placeholder graphic) and title
               description directly under
-   bottom half: dedicated to showings (not currently here)
+   bottom half: dedicated to showings
 -}
 
 
