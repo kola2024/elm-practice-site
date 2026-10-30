@@ -205,10 +205,6 @@ update msg model =
             ( { model | cinema = Success cinema }, Cmd.none )
 
         GotCinema (Err err) ->
-            let
-                _ =
-                    Debug.log "http err:" err
-            in
             ( { model | cinema = Failure err }, Cmd.none )
 
         Refetch ->
@@ -227,11 +223,12 @@ view model =
             Loading ->
                 text "Loading..."
 
-            Failure _ ->
-                text "couldnt do it"
+            Failure err ->
+                text (httpErrorToString err)
 
             Success cinema ->
-                div [ Attr.class "movies" ] --unecessary div?
+                div [ Attr.class "movies" ]
+                    --unecessary div?
                     [ div [ Attr.class "movie-cards" ] (List.map (viewMovieCard cinema) cinema.movies)
                     , button [ Html.Events.onClick Refetch ] [ text "Reload" ]
                     ]
@@ -289,7 +286,7 @@ viewShowing showing =
             Time.toMinute Time.utc posix
     in
     div [ Attr.class "showing" ]
-        [ button [] [ text (String.fromInt hour ++ ":" ++ String.fromInt minute) ]
+        [ button [] [ text (zeroPad hour ++ ":" ++ zeroPad minute) ]
         ]
 
 
@@ -310,5 +307,25 @@ findShowingsByMovie id showings =
         |> List.filter (\showing -> showing.movie_id == id)
 
 
+httpErrorToString : Http.Error -> String
+httpErrorToString err =
+    case err of
+        Http.BadBody msg ->
+            "bad body: " ++ msg
 
--- LESS SIMPLE FUNCTIONS
+        Http.BadStatus status ->
+            "bad status: " ++ String.fromInt status
+
+        Http.BadUrl url ->
+            "bad url: " ++ url
+
+        Http.Timeout ->
+            "timeout"
+
+        Http.NetworkError ->
+            "network error"
+
+zeroPad : Int -> String
+zeroPad n =
+    String.padLeft 2 '0' (String.fromInt n)
+

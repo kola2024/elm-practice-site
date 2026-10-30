@@ -1,4 +1,3 @@
-
 .movies {
     /* display: flex;
     justify-content: center; */
@@ -23,13 +22,13 @@
 
 /* unsure on this one. it does OBJECTIVELY IMPROVE thin screen experience though */
 @media (max-width: 500px) {
-  .movie-card {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "image"
-      "info"
-      "showings";
-  }
+    .movie-card {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "image"
+            "info"
+            "showings";
+    }
 }
 
 .movie-image {
@@ -48,12 +47,17 @@
     gap: 10px;
 }
 
+/*not actually a button, just used a button shaped textbox*/
 .movie-sub-info button {
     text-align: center;
     height: 35px;
     width: 35px;
     font-size: small;
 }
+/*figure out how to make hover not change border or whatever*/
+/* .movie-sub-info button:hover {
+    background-color: inherit;
+} */
 
 .movie-showings {
     grid-area: showings;
