@@ -36,3 +36,13 @@ brain idea: simplify json (done) and make an admin page/ ui with the verifier in
 
 personal notes:
 30/10: implemented filtering showings by date and flag. originally frustrating as code quality was poor. now very happy with it and even moduled code a little in a way i like
+
+
+
+
+
+
+
+
+future:
+storing time as posix is ok.. but i think Y, M, D, H, M would be better? especially for a small project like this. maybe not?

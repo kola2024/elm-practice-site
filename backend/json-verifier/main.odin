@@ -1,5 +1,7 @@
 package json
 
+import "core:slice"
+import "core:sort"
 import main "../"
 import "core:encoding/json"
 import "core:fmt"
@@ -34,10 +36,30 @@ main :: proc() {
     v := &verifier
 
 	//next id - actually, just automate this??
-	if cinema.next_id.screen != len(cinema.screens) do vprintln(v, "next id screen != screens count:", cinema.next_id.screen, "vs", len(cinema.screens))
-	if cinema.next_id.movie != len(cinema.movies) do vprintln(v, "next id movie != movies count:", cinema.next_id.movie, "vs", len(cinema.movies))
-	if cinema.next_id.showing != len(cinema.showings) do vprintln(v, "next id showing != showings count:", cinema.next_id.showing, "vs", len(cinema.showings))
-	if cinema.next_id.layout != len(cinema.layouts) do vprintln(v, "next id layout != layouts count:", cinema.next_id.layout, "vs", len(cinema.layouts))
+	cinema.next_id.screen = len(cinema.screens)
+	cinema.next_id.movie = len(cinema.movies)
+	cinema.next_id.showing = len(cinema.showings)
+	cinema.next_id.layout = len(cinema.layouts)
+
+	//sort showings (lazy alternative to a ui editor)
+	slice.sort_by(cinema.showings[:], proc(a, b: main.Showing) -> bool {
+		if a.screen_id != b.screen_id {
+			return a.screen_id < b.screen_id
+		}
+		return a.time < b.time
+	})
+
+	marshal_data, marsherr := json.marshal(cinema)
+	if marsherr != nil {
+		fmt.println("unable to marshal json")
+		os.exit(1)
+	}
+	wrerr := os.write_entire_file_from_bytes(CINEMA_JSON_DIR, marshal_data)
+	if wrerr != nil {
+		fmt.println("unable to write to file")
+		os.exit(1)
+	}
+
 	//check times do not intersect, accounting for interval
 
 	showing :: struct {
@@ -79,6 +101,8 @@ main :: proc() {
 			}
 		}
 	}
+
+	
 
 
     if verifier.errors > 0 {

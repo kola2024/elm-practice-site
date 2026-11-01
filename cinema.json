@@ -14,16 +14,23 @@
             "flag": "AUDIO-ONLY"
         },
         {
-            "id": 2,
-            "screen_id": 2,
-            "movie_id": 2,
+            "id": 12,
+            "screen_id": 1,
+            "movie_id": 3,
             "time": 1793212200,
-            "flag": "AUDIO-ONLY"
+            "flag": "3D"
         },
         {
-            "id": 3,
-            "screen_id": 2,
-            "movie_id": 1,
+            "id": 17,
+            "screen_id": 1,
+            "movie_id": 3,
+            "time": 1793212200,
+            "flag": "4D"
+        },
+        {
+            "id": 7,
+            "screen_id": 1,
+            "movie_id": 3,
             "time": 1793212200,
             "flag": ""
         },
@@ -42,6 +49,13 @@
             "flag": ""
         },
         {
+            "id": 2,
+            "screen_id": 2,
+            "movie_id": 2,
+            "time": 1793212200,
+            "flag": "AUDIO-ONLY"
+        },
+        {
             "id": 6,
             "screen_id": 2,
             "movie_id": 3,
@@ -49,9 +63,9 @@
             "flag": ""
         },
         {
-            "id": 7,
-            "screen_id": 1,
-            "movie_id": 3,
+            "id": 3,
+            "screen_id": 2,
+            "movie_id": 1,
             "time": 1793212200,
             "flag": ""
         },
@@ -61,6 +75,34 @@
             "movie_id": 4,
             "time": 1767268800,
             "flag": ""
+        },
+        {
+            "id": 18,
+            "screen_id": 3,
+            "movie_id": 4,
+            "time": 1767268800,
+            "flag": "4D"
+        },
+        {
+            "id": 13,
+            "screen_id": 3,
+            "movie_id": 4,
+            "time": 1767268800,
+            "flag": "3D"
+        },
+        {
+            "id": 14,
+            "screen_id": 3,
+            "movie_id": 4,
+            "time": 1767270600,
+            "flag": "3D"
+        },
+        {
+            "id": 19,
+            "screen_id": 3,
+            "movie_id": 4,
+            "time": 1767270600,
+            "flag": "4D"
         },
         {
             "id": 9,
@@ -84,24 +126,17 @@
             "flag": ""
         },
         {
-            "id": 12,
-            "screen_id": 1,
-            "movie_id": 3,
-            "time": 1793212200,
-            "flag": "3D"
-        },
-        {
-            "id": 13,
+            "id": 21,
             "screen_id": 3,
             "movie_id": 4,
-            "time": 1767268800,
-            "flag": "3D"
+            "time": 1767274200,
+            "flag": "4D"
         },
         {
-            "id": 14,
+            "id": 16,
             "screen_id": 3,
             "movie_id": 4,
-            "time": 1767270600,
+            "time": 1767274200,
             "flag": "3D"
         },
         {
@@ -112,48 +147,12 @@
             "flag": "3D"
         },
         {
-            "id": 16,
-            "screen_id": 3,
-            "movie_id": 4,
-            "time": 1767274200,
-            "flag": "3D"
-        },
-        {
-            "id": 17,
-            "screen_id": 1,
-            "movie_id": 3,
-            "time": 1793212200,
-            "flag": "4D"
-        },
-        {
-            "id": 18,
-            "screen_id": 3,
-            "movie_id": 4,
-            "time": 1767268800,
-            "flag": "4D"
-        },
-        {
-            "id": 19,
-            "screen_id": 3,
-            "movie_id": 4,
-            "time": 1767270600,
-            "flag": "4D"
-        },
-        {
             "id": 20,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767360600,
             "flag": "4D"
-        },
-        {
-            "id": 21,
-            "screen_id": 3,
-            "movie_id": 4,
-            "time": 1767274200,
-            "flag": "4D"
         }
-        
     ],
     "screens": [
         {
@@ -172,12 +171,11 @@
     "layouts": [
         {
             "id": 1,
-            "data": 
-                ".|||.|||./.|||.|||./.W||.||W."
+            "data": ".|||.|||./.|||.|||./.W||.||W."
         },
         {
             "id": 2,
-            "data":".|||||.|||||./.|||||.|||||./..W|||.|||W.."
+            "data": ".|||||.|||||./.|||||.|||||./..W|||.|||W.."
         }
     ],
     "movies": [
