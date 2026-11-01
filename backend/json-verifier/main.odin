@@ -6,10 +6,12 @@ import "core:fmt"
 import "core:os"
 import "core:slice"
 import "core:sort"
+import "core:strconv"
+import "core:strings"
 
 CINEMA_JSON_DIR :: "../../cinema.json"
 
-SCREEN_SHOWING_INTERVAL :: 30 //minutes
+SCREEN_SHOWING_INTERVAL :: 15 //minutes
 
 cinema: main.Cinema
 
@@ -40,19 +42,19 @@ main :: proc() {
 	cinema.next_id.screen = largest_id_in_slice(
 		cinema.screens[:],
 		proc(e: main.Screen) -> int {return e.id},
-	)
+	)+1
 	cinema.next_id.movie = largest_id_in_slice(
 		cinema.movies[:],
 		proc(e: main.Movie) -> int {return e.id},
-	)
+	)+1
 	cinema.next_id.showing = largest_id_in_slice(
 		cinema.showings[:],
 		proc(e: main.Showing) -> int {return e.id},
-	)
+	)+1
 	cinema.next_id.layout = largest_id_in_slice(
 		cinema.layouts[:],
 		proc(e: main.Layout) -> int {return e.id},
-	)
+	)+1
 
 	largest_id_in_slice :: proc(s: []$T, id_accessor: proc(_: T) -> int) -> int {
 		if len(s) == 0 {
@@ -92,6 +94,13 @@ main :: proc() {
 		id:         int,
 	}
 
+	posix_to_hhmm :: proc(posix: i64) -> string {
+		hh := (posix / 3600) % 24
+		mm := (posix / 60) % 60
+		t := fmt.aprint(hh, ":", mm, sep = "")
+		return t
+	}
+
 	//could sort screen showings for user and this might also sort faster?
 	for screen in cinema.screens {
 		screen_showings: [dynamic]showing
@@ -112,8 +121,8 @@ main :: proc() {
 				append(
 					&screen_showings,
 					{
-						showing.time - secs(SCREEN_SHOWING_INTERVAL),
-						showing.time + secs(movie_minutes),
+						showing.time,
+						showing.time + secs(movie_minutes) + secs(SCREEN_SHOWING_INTERVAL),
 						showing.id,
 					},
 				)
@@ -123,7 +132,24 @@ main :: proc() {
 			for j in i + 1 ..< len(screen_showings) {
 				a, b := screen_showings[i], screen_showings[j]
 				if (a.start < b.end && b.start < a.end) {
-					vprintln(v, "screen", screen.id, "has overlap on showing ids:", a.id, b.id)
+					vprintln(
+						v,
+						"screen",
+						screen.id,
+						"has overlap on showing ids ( interval:",
+						SCREEN_SHOWING_INTERVAL,
+						"m ):\n   ",
+						a.id,
+						"(",
+						posix_to_hhmm(a.start),
+						posix_to_hhmm(a.end),
+						")\n   ",
+						b.id,
+						"(",
+						posix_to_hhmm(b.start),
+						posix_to_hhmm(b.end),
+						")",
+					)
 				}
 			}
 		}
@@ -132,12 +158,12 @@ main :: proc() {
 
 	if verifier.errors > 0 {
 		fmt.println("json verifier failed with", verifier.errors, "errors")
-		os.exit(0)
+		os.exit(1) //<--
 	} else do os.exit(0)
 }
 
 secs :: proc(mins: int) -> i64 {
-	return i64(mins) / 60
+	return i64(mins) * 60
 }
 
 vprintln :: proc(v: ^Verifier, args: ..any, sep := " ") {
