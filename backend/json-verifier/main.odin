@@ -64,7 +64,7 @@ main :: proc() {
 					{
 						showing.time - secs(SCREEN_SHOWING_INTERVAL),
 						showing.time +
-						secs(movie_minutes + SCREEN_SHOWING_INTERVAL), //WARNING: assumes movie ids are IN ORDER! assuming this is completely inacuurate!
+						secs(movie_minutes + SCREEN_SHOWING_INTERVAL),
 						showing.id,
 					},
 				)
