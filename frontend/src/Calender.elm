@@ -47,14 +47,13 @@ intFromMonth m =
         Time.Dec ->
             12
 
-
-
---i think this is fine. only used once though.
-
-
 dateFromPosix : Time.Zone -> Time.Posix -> Date
 dateFromPosix zone posix =
     ( Time.toYear zone posix
     , intFromMonth (Time.toMonth zone posix)
     , Time.toDay zone posix
     )
+
+formatDate : Date -> String
+formatDate ( year, month, day ) =
+    zeroPad day ++ "/" ++ zeroPad month ++ "/" ++ String.fromInt year

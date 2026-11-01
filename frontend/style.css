@@ -61,6 +61,20 @@
 
 .movie-showings {
     grid-area: showings;
+    /* display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap; */
+}
+
+.movie-showings button {
+    height: 40px;
+    width: 100px;
+    font-size: larger;
+}
+
+.showings {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -68,10 +82,8 @@
     flex-wrap: wrap;
 }
 
-.movie-showings button {
-    height: 40px;
-    width: 100px;
-    font-size: larger;
+.flag-group h5 {
+    margin: 0px;
 }
 
 .movie-image img {

@@ -32,6 +32,7 @@ type alias LocalShowing =
     , flags : String
     }
 
+{-| year, month, day -}
 type alias Date =
     ( Int
     , Int
