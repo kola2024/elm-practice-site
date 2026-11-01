@@ -13,12 +13,9 @@ import "core:time/datetime"
 import http "odin-http"
 
 /* assumptions:
-free_all() is called by odin-http
 file serving is secure enough to not leak everything
+http lib calls freeall
 */
-
-//
-
 
 //this is all read only data, and seat availability needs to be done on the fly instead (array matching layout data len)
 Cinema :: struct {
@@ -62,8 +59,11 @@ Movie :: struct {
 
 cinema: Cinema
 
+FRONTEND_DIR :: "../frontend"
+CINEMA_JSON_DIR :: "../cinema.json"
+
 main :: proc() {
-	json_bytes, ok := os.read_entire_file_from_path("cinema.json", context.temp_allocator) // temp alloc is never freed: whatever!
+	json_bytes, ok := os.read_entire_file_from_path(CINEMA_JSON_DIR, context.temp_allocator)
 	if ok != nil {
 		fmt.println("unable to load json")
 		os.exit(1)
@@ -79,9 +79,6 @@ main :: proc() {
 	http.router_init(&router)
 	defer http.router_destroy(&router)
 
-	// http.route_get(&router, "/movie/(%d+)", http.handler(get_movie)) //movie
-	// http.route_get(&router, "/showing/(%d+)", http.handler(get_showings)) //showingS, movieS?
-	// http.route_get(&router, "/screen/(%d+)", http.handler(get_screen)) //screen
 	http.route_get(&router, "/all", http.handler(get_all)) //all
 
 
@@ -107,88 +104,56 @@ get_all :: proc(req: ^http.Request, res: ^http.Response) {
 		http.respond(res, http.Status.Not_Found)
 	} else do return
 }
-//just use all for now
-// get_movie :: proc(req: ^http.Request, res: ^http.Response) {
-// 	id, ok := strconv.parse_int(req.url_params[0]); if !ok {
-// 		http.respond(res, http.Status.Bad_Request)
-// 		return
-// 	}
-// 	for movie in cinema.movies {
-// 		if movie.id == id {
-// 			err := http.respond_json(res, movie)
-// 			if err != nil do fmt.eprintln("json marshal err:", err)
-// 			return
-// 		}
-// 	}
-// 	http.respond(res, http.Status.Not_Found)
-// 	return
-// }
-// get_showings :: proc(req: ^http.Request, res: ^http.Response) {
-// 	id, ok := strconv.parse_int(req.url_params[0]); if !ok {
-// 		http.respond(res, http.Status.Bad_Request)
-// 		return
-// 	}
-// 	for screen in cinema.screens {
-// 		if screen.id == id {
-// 			err := http.respond_json(res, screen.showings)
-// 			if err != nil do fmt.eprintln("json marshal err:", err)
-// 			return
-// 		}
-// 	}
-// 	http.respond(res, http.Status.Not_Found)
-// 	return
-// }
-// get_screen :: proc(req: ^http.Request, res: ^http.Response) {
-// 	id, ok := strconv.parse_int(req.url_params[0]); if !ok {
-// 		http.respond(res, http.Status.Bad_Request)
-// 		return
-// 	}
-// 	for screen in cinema.screens {
-// 		if screen.id == id {
-// 			err := http.respond_json(res, screen)
-// 			if err != nil do fmt.eprintln("json marshal err:", err)
-// 			return
-// 		}
-// 	}
-// 	http.respond(res, http.Status.Not_Found)
-// 	return
-// }
-
 
 //@PROD - potentially dangerous. maybe run from vscode container ?
 serve_files :: proc(req: ^http.Request, res: ^http.Response) {
 	path := req.url_params[0]
+	//log1(path)
 
 	//characters that may mean something to windows
 	if strings.contains_any(path, "\\:\x00") {
+		//log1("bad chars")
 		http.respond(res, http.Status.Not_Found)
 		return
 	}
 
 	clean := slashpath.clean(path, context.temp_allocator)
 	if !strings.has_prefix(clean, "/") {
+		//log1("no endslash:", clean)
 		http.respond(res, http.Status.Not_Found)
 		return
 	}
 	if clean == "/" do clean = "/index.html"
 
-	file_path, jerr := filepath.join([]string{"frontend", clean[1:]}, context.temp_allocator)
+	file_path, jerr := filepath.join([]string{FRONTEND_DIR, clean[1:]}, context.temp_allocator)
+	//log1("file path:", file_path, jerr)
 	if jerr != nil {
 		http.respond(res, http.Status.Not_Found)
 		return
 	}
 
 	//verify the resolved path is still inside frontend
-	root_abs, e1 := filepath.abs("frontend", context.temp_allocator)
+	root_abs, e1 := filepath.abs(FRONTEND_DIR, context.temp_allocator)
 	full_abs, e2 := filepath.abs(file_path, context.temp_allocator)
+	//log1("root abs:", root_abs, "full abs:", full_abs)
+	if e1 != nil do fmt.eprintln("err:", e1)
+	if e2 != nil do fmt.eprintln("err:", e2)
 	inside :=
 		strings.has_prefix(full_abs, root_abs) &&
 		len(full_abs) > len(root_abs) &&
 		(full_abs[len(root_abs)] == '\\' || full_abs[len(root_abs)] == '/')
+	//log1("inside:", inside)
 	if !inside {
 		http.respond(res, http.Status.Not_Found)
 		return
 	}
 
-	http.respond_file(res, file_path)
+	http.respond_file(res, full_abs)
 }
+
+
+log1 :: proc (args: ..any, sep := " ") {
+	fmt.println(args, sep)
+}
+
+

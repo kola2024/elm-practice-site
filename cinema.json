@@ -1,9 +1,9 @@
 {
     "next_id": {
         "screen": 3,
-        "movie": 3,
-        "showing": 3,
-        "layout": 3
+        "movie": 4,
+        "showing": 21,
+        "layout": 2
     },
     "showings": [
         {
@@ -232,40 +232,40 @@
     "movies": [
         {
             "id": 1,
-            "title": "Batman 2: Revenge of the Bats",
+            "title": "Cat Movie 1",
             "minutes": 123,
-            "release_year": 1998,
-            "description": "Batman and friends fight off an invasion of bats.",
+            "release_year": 2024,
+            "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
             "age_rating": "PG",
             "image_link": "assets/movies/1.jpg",
             "trailer_link": "https://example.com"
         },
         {
             "id": 2,
-            "title": "Batman 3: The Bats are Back",
+            "title": "Cat Movie 2",
             "minutes": 168,
-            "release_year": 2004,
-            "description": "The bats are back. And they're not happy.",
+            "release_year": 2025,
+            "description": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
             "age_rating": "12",
             "image_link": "assets/movies/2.jpg",
             "trailer_link": "https://example.com"
         },
         {
             "id": 3,
-            "title": "Nightmare at Skinwalker Ranch",
+            "title": "Cat Movie 3",
             "minutes": 89,
-            "release_year": 2021,
-            "description": "One halloween night, a group of young adults drive to an abandoned skinwalker ranch. When one of them is found dead, a search for the killer ensues.",
+            "release_year": 2026,
+            "description": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.",
             "age_rating": "18+",
             "image_link": "assets/movies/3.jpg",
             "trailer_link": "https://example.com"
         },
         {
             "id": 4,
-            "title": "The Berlin Bakers",
+            "title": "Bread Movie 1",
             "minutes": 76,
-            "release_year": 2003,
-            "description": "The year is 2018. Baked goods are phasing out. How will the last few bakers make a living? Who will buy all this bread?",
+            "release_year": 2026,
+            "description": "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
             "age_rating": "PG",
             "image_link": "assets/movies/4.jpg",
             "trailer_link": "https://example.com"

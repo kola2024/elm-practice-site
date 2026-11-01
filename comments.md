@@ -19,13 +19,17 @@ json nextId isnt implemented
 
 
 minor things:
+suppose it makes sense to add capability (eg. can do 3d)into layout/screen. but i dont really want to do that lol
+but honestly the above wouldnt be too bad ^ as it can only be checked in json verifier
 
-
-major things: more web page
+major things:
+    more web page
+    gui/tool to submit json via backend (prob not an admin page, but some graphical application on backend)?
+        would have checks for overlapping movies with time to clean screens between 
 
 
 final things (make debugging harder):
-remove times that have already gone by in website (?)
+    remove times that have already gone by in website (?)
 
 
 

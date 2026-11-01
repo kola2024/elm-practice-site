@@ -83,7 +83,8 @@
 }
 
 .flag-group h5 {
-    margin: 0px;
+    margin-bottom: 0px;
+    margin-top: 10px;
 }
 
 .movie-image img {
