@@ -1,11 +1,11 @@
 package json
 
-import "core:slice"
-import "core:sort"
 import main "../"
 import "core:encoding/json"
 import "core:fmt"
 import "core:os"
+import "core:slice"
+import "core:sort"
 
 CINEMA_JSON_DIR :: "../../cinema.json"
 
@@ -14,7 +14,7 @@ SCREEN_SHOWING_INTERVAL :: 30 //minutes
 cinema: main.Cinema
 
 Verifier :: struct {
-    errors: int,
+	errors: int,
 }
 
 main :: proc() {
@@ -30,16 +30,41 @@ main :: proc() {
 		os.exit(1)
 	}
 
-    //to do: add ID checker (ensure)
+	//to do: add ID checker (ensure)
 
-    verifier: Verifier
-    v := &verifier
+	verifier: Verifier
+	v := &verifier
 
-	//next id - actually, just automate this??
-	cinema.next_id.screen = len(cinema.screens)
-	cinema.next_id.movie = len(cinema.movies)
-	cinema.next_id.showing = len(cinema.showings)
-	cinema.next_id.layout = len(cinema.layouts)
+
+	//next id - automated based on LARGEST id
+	cinema.next_id.screen = largest_id_in_slice(
+		cinema.screens[:],
+		proc(e: main.Screen) -> int {return e.id},
+	)
+	cinema.next_id.movie = largest_id_in_slice(
+		cinema.movies[:],
+		proc(e: main.Movie) -> int {return e.id},
+	)
+	cinema.next_id.showing = largest_id_in_slice(
+		cinema.showings[:],
+		proc(e: main.Showing) -> int {return e.id},
+	)
+	cinema.next_id.layout = largest_id_in_slice(
+		cinema.layouts[:],
+		proc(e: main.Layout) -> int {return e.id},
+	)
+
+	largest_id_in_slice :: proc(s: []$T, id_accessor: proc(_: T) -> int) -> int {
+		if len(s) == 0 {
+			fmt.println("empty slice ??")
+			os.exit(1)
+		}
+		largest: int = id_accessor(s[0])
+		for e in s {
+			if id_accessor(e) > largest do largest = id_accessor(e)
+		}
+		return largest
+	}
 
 	//sort showings (lazy alternative to a ui editor)
 	slice.sort_by(cinema.showings[:], proc(a, b: main.Showing) -> bool {
@@ -73,20 +98,22 @@ main :: proc() {
 		defer delete(screen_showings)
 		for showing in cinema.showings {
 			if showing.screen_id == screen.id { 	//for showings in screen, append start and end to screen showings, adding screen interval
-                movie_minutes : int = 0
-                for m in cinema.movies {
-                    if showing.movie_id == m.id {
-                        movie_minutes = m.minutes
-                        break
-                    }
-                }
-                if movie_minutes == 0 do vprintln(v, "fatal error: couldnt not find movie")
+				movie_minutes: int = 0
+				for m in cinema.movies {
+					if showing.movie_id == m.id {
+						movie_minutes = m.minutes
+						break
+					}
+				}
+				if movie_minutes == 0 {
+					fmt.println("fatal error: couldnt not find movie")
+					os.exit(1)
+				}
 				append(
 					&screen_showings,
 					{
 						showing.time - secs(SCREEN_SHOWING_INTERVAL),
-						showing.time +
-						secs(movie_minutes + SCREEN_SHOWING_INTERVAL),
+						showing.time + secs(movie_minutes),
 						showing.id,
 					},
 				)
@@ -95,21 +122,18 @@ main :: proc() {
 		for i in 0 ..< len(screen_showings) {
 			for j in i + 1 ..< len(screen_showings) {
 				a, b := screen_showings[i], screen_showings[j]
-				if (a.start < b.end && b.start < b.end) {
+				if (a.start < b.end && b.start < a.end) {
 					vprintln(v, "screen", screen.id, "has overlap on showing ids:", a.id, b.id)
 				}
 			}
 		}
 	}
 
-	
 
-
-    if verifier.errors > 0 {
-        fmt.println("json verifier failed with", verifier.errors, "errors")
-        os.exit(0)
-    }
-    else do os.exit(0)
+	if verifier.errors > 0 {
+		fmt.println("json verifier failed with", verifier.errors, "errors")
+		os.exit(0)
+	} else do os.exit(0)
 }
 
 secs :: proc(mins: int) -> i64 {
@@ -117,6 +141,6 @@ secs :: proc(mins: int) -> i64 {
 }
 
 vprintln :: proc(v: ^Verifier, args: ..any, sep := " ") {
-    fmt.println(args = args, sep = sep)
-    v.errors += 1
+	fmt.println(args = args, sep = sep)
+	v.errors += 1
 }

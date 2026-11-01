@@ -1,7 +1,12 @@
 //@PROD - check these before making site public in any capacity
 
-
-
+1767261600 - 10:00
+1767263400 - 10:30
+1767270600 - 12:30
+1767270600 - 13:00
+1767277800 - 14:30
+1767286800 - 17:00
+1767290400 - 18:00
 
 
 
@@ -21,6 +26,10 @@ json nextId isnt implemented
 minor things:
 suppose it makes sense to add capability (eg. can do 3d)into layout/screen. but i dont really want to do that lol
 but honestly the above wouldnt be too bad ^ as it can only be checked in json verifier
+
+is it just me or did errors increase when i sorted json. maybe i do an [] check asp
+
+ive kind of designed this json wrong. just switch to a db lol.
 
 major things:
     more web page
