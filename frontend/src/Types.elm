@@ -22,14 +22,14 @@ type alias Showing =
     , screen_id : Int
     , movie_id : Int
     , time : Time.Posix
-    , flags : List String
+    , flag : String
     }
 
 type alias LocalShowing =
     { date : Date
     , hour : Int
     , minute : Int
-    , flags : String
+    , flag : String
     }
 
 {-| year, month, day -}
@@ -46,7 +46,7 @@ type alias Screen =
 
 type alias Layout =
     { id : Int
-    , data : List String
+    , data : String
     }
 
 type alias Movie =

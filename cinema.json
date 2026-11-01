@@ -11,189 +11,147 @@
             "screen_id": 1,
             "movie_id": 1,
             "time": 1793192400,
-            "flags": [
-                "AUDIO-ONLY"
-            ]
+            "flag": "AUDIO-ONLY"
         },
         {
             "id": 2,
             "screen_id": 2,
             "movie_id": 2,
             "time": 1793212200,
-            "flags": [
-                "AUDIO-ONLY"
-            ]
+            "flag": "AUDIO-ONLY"
         },
         {
             "id": 3,
             "screen_id": 2,
             "movie_id": 1,
             "time": 1793212200,
-            "flags": [
-                ""
-            ]
+            "flag": ""
         },
         {
             "id": 4,
             "screen_id": 2,
             "movie_id": 1,
             "time": 1767276060,
-            "flags": [
-                "3D"
-            ]
+            "flag": "3D"
         },
         {
             "id": 5,
             "screen_id": 2,
             "movie_id": 1,
             "time": 1767276600,
-            "flags": [
-                ""
-            ]
+            "flag": ""
         },
         {
             "id": 6,
             "screen_id": 2,
             "movie_id": 3,
             "time": 1793212200,
-            "flags": [
-                ""
-            ]
+            "flag": ""
         },
         {
             "id": 7,
             "screen_id": 1,
             "movie_id": 3,
             "time": 1793212200,
-            "flags": [
-                ""
-            ]
+            "flag": ""
         },
         {
             "id": 8,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767268800,
-            "flags": [
-                ""
-            ]
+            "flag": ""
         },
         {
             "id": 9,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767270600,
-            "flags": [
-                ""
-            ]
+            "flag": ""
         },
         {
             "id": 10,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767272400,
-            "flags": [
-                ""
-            ]
+            "flag": ""
         },
         {
             "id": 11,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767274200,
-            "flags": [
-                ""
-            ]
+            "flag": ""
         },
         {
             "id": 12,
             "screen_id": 1,
             "movie_id": 3,
             "time": 1793212200,
-            "flags": [
-                "3D"
-            ]
+            "flag": "3D"
         },
         {
             "id": 13,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767268800,
-            "flags": [
-                "3D"
-            ]
+            "flag": "3D"
         },
         {
             "id": 14,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767270600,
-            "flags": [
-                "3D"
-            ]
+            "flag": "3D"
         },
         {
             "id": 15,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767360600,
-            "flags": [
-                "3D"
-            ]
+            "flag": "3D"
         },
         {
             "id": 16,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767274200,
-            "flags": [
-                "3D"
-            ]
+            "flag": "3D"
         },
         {
             "id": 17,
             "screen_id": 1,
             "movie_id": 3,
             "time": 1793212200,
-            "flags": [
-                "4D"
-            ]
+            "flag": "4D"
         },
         {
             "id": 18,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767268800,
-            "flags": [
-                "4D"
-            ]
+            "flag": "4D"
         },
         {
             "id": 19,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767270600,
-            "flags": [
-                "4D"
-            ]
+            "flag": "4D"
         },
         {
             "id": 20,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767360600,
-            "flags": [
-                "4D"
-            ]
+            "flag": "4D"
         },
         {
             "id": 21,
             "screen_id": 3,
             "movie_id": 4,
             "time": 1767274200,
-            "flags": [
-                "4D"
-            ]
+            "flag": "4D"
         }
         
     ],
@@ -214,19 +172,12 @@
     "layouts": [
         {
             "id": 1,
-            "data": [
-                ".|||.|||.",
-                ".|||.|||.",
-                ".W||.||W."
-            ]
+            "data": 
+                ".|||.|||./.|||.|||./.W||.||W."
         },
         {
             "id": 2,
-            "data": [
-                ".|||||.|||||.",
-                ".|||||.|||||.",
-                "..W|||.|||W.."
-            ]
+            "data":".|||||.|||||./.|||||.|||||./..W|||.|||W.."
         }
     ],
     "movies": [

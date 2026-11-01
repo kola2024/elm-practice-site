@@ -31,7 +31,7 @@ major things:
 final things (make debugging harder):
     remove times that have already gone by in website (?)
 
-
+brain idea: simplify json (done) and make an admin page/ ui with the verifier included (makes adding times and stuff easy. could be fun)
 
 
 personal notes:

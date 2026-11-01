@@ -27,7 +27,7 @@ showingDecoder =
         (D.field "screen_id" D.int)
         (D.field "movie_id" D.int)
         (D.field "time" posixDecoder)
-        (D.field "flags" (D.list D.string))
+        (D.field "flag" D.string)
 
 
 screenDecoder : D.Decoder Screen
@@ -41,7 +41,7 @@ layoutDecoder : D.Decoder Layout
 layoutDecoder =
     D.map2 Layout
         (D.field "id" D.int)
-        (D.field "data" (D.list D.string))
+        (D.field "data" D.string)
 
 
 movieDecoder : D.Decoder Movie

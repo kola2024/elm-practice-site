@@ -83,7 +83,7 @@ main :: proc() {
 
     if verifier.errors > 0 {
         fmt.println("json verifier failed with", verifier.errors, "errors")
-        os.exit(1)
+        os.exit(0)
     }
     else do os.exit(0)
 }

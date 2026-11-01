@@ -36,7 +36,7 @@ Showing :: struct {
     screen_id: int,
     movie_id: int,
 	time:     i64,
-	flags:    [dynamic]string, //3d, blind friendly, etc
+	flag:    string, //3d, blind friendly, etc
 }
 Screen :: struct {
 	id: int,
@@ -44,7 +44,7 @@ Screen :: struct {
 }
 Layout :: struct {
     id: int,
-    data: [dynamic]string,
+    data: string,
 }
 Movie :: struct {
 	id:           int,

@@ -155,7 +155,7 @@ showingToLocal zone showing =
     { date = C.dateFromPosix zone showing.time
     , hour = Time.toHour zone showing.time
     , minute = Time.toMinute zone showing.time
-    , flags = String.join " " showing.flags
+    , flag = showing.flag
     }
 
 
@@ -182,14 +182,14 @@ viewDay showings today date =
     div [ Attr.class "day" ]
         [ h3 [] [ text (if date == today then "Today" else C.formatDate date) ]
         , div [ Attr.class "flag-showings" ]
-            (List.map (viewFlag dayShowings) (U.unique (List.map .flags dayShowings)))
+            (List.map (viewFlag dayShowings) (U.unique (List.map .flag dayShowings)))
         ]
 
 viewFlag : List LocalShowing -> String -> Html msg
 viewFlag dayShowings flag =
     let
         groupShowings =
-            List.filter (\s -> s.flags == flag) dayShowings
+            List.filter (\s -> s.flag == flag) dayShowings
     in
     div [ Attr.class "flag-group" ]
         [ h5 [] [ text flag ]
