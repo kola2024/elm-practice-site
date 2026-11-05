@@ -28,9 +28,7 @@ but honestly the above wouldnt be too bad ^ as it can only be checked in json ve
 ive kind of designed this json wrong. just switch to a db lol.
 
 major things:
-    more web page
-    gui/tool to submit json via backend (prob not an admin page, but some graphical application on backend)?
-        would have checks for overlapping movies with time to clean screens between 
+    finish seats page: availability list passed in to viewSeat. css. whole dsign overall
 
 
 final things (make debugging harder):

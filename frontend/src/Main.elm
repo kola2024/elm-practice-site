@@ -153,7 +153,8 @@ viewSite route model cinema =
 
         Showing id ->
             case
-                U.findById id (List.map (showingToLocal Time.utc) cinema.showings) --WOW! this looks awful! trust me it looked super nice unformatted. maybe we can not use pipes? or do a function
+                U.findById id (List.map (showingToLocal Time.utc) cinema.showings)
+                    --WOW! this looks awful! trust me it looked super nice unformatted. maybe we can not use pipes? or do a function
                     |> Maybe.andThen
                         (\sh ->
                             U.findById sh.movie_id cinema.movies
@@ -174,11 +175,41 @@ viewSite route model cinema =
                 Just { showing, screen, layout, movie } ->
                     div []
                         [ h1 [] [ text ("showing for " ++ movie.title ++ " at " ++ C.formatTime showing.hour showing.minute ++ " for screen " ++ String.fromInt screen.id) ]
-                        , p [] [ text layout.data] --parse somehow to split up data
+                        , viewLayout layout.data --parse somehow to split up data
                         ]
 
         Unknown ->
             h1 [] [ text "this page should not exist. href is WRONG." ]
+
+
+viewLayout : String -> Html Msg
+viewLayout layout =
+    let
+        seats : List (List Char)
+        seats =
+            List.map String.toList (String.split "/" layout)
+    in
+    div []
+        (List.map viewRow seats)
+
+
+viewRow : List Char -> Html Msg
+viewRow row =
+    div []
+        (List.map viewSeat row)
+
+
+viewSeat : Char -> Html msg
+viewSeat seat =
+    case seat of
+        'W' ->
+            button [ Attr.class "wheelchair-seat" ] [ text "w" ]
+
+        '|' ->
+            button [ Attr.class "standard-seat" ] [ text "s" ]
+
+        _ ->
+            button [ Attr.class "no-seat" ] []
 
 
 {-| css plan:
