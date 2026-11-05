@@ -159,7 +159,10 @@ main :: proc() {
 	if verifier.errors > 0 {
 		fmt.println("json verifier failed with", verifier.errors, "errors")
 		os.exit(1) //<--
-	} else do os.exit(0)
+	} else {
+		fmt.println("json verifier succeeded")
+		os.exit(0)
+	}
 }
 
 secs :: proc(mins: int) -> i64 {

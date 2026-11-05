@@ -3,6 +3,7 @@ module Types exposing (..)
 import Http
 import Time
 
+
 type alias Cinema =
     { nextId : NextId
     , showings : List Showing
@@ -10,12 +11,15 @@ type alias Cinema =
     , layouts : List Layout
     , movies : List Movie
     }
+
+
 type alias NextId =
     { screen : Int
     , movie : Int
     , showing : Int
     , layout : Int
     }
+
 
 type alias Showing =
     { id : Int
@@ -25,29 +29,46 @@ type alias Showing =
     , flag : String
     }
 
+
 type alias LocalShowing =
-    { date : Date
+    { id : Int
+    , screen_id : Int
+    , movie_id : Int
+    , date : Date
     , hour : Int
     , minute : Int
     , flag : String
     }
 
-{-| year, month, day -}
+
+type alias ShowingDetails =
+    { showing : LocalShowing
+    , screen : Screen
+    , layout : Layout
+    , movie : Movie
+    }
+
+
+{-| year, month, day
+-}
 type alias Date =
     ( Int
     , Int
     , Int
     )
 
+
 type alias Screen =
     { id : Int
     , layout_id : Int
     }
 
+
 type alias Layout =
     { id : Int
     , data : String
     }
+
 
 type alias Movie =
     { id : Int
@@ -61,7 +82,10 @@ type alias Movie =
     }
 
 
-    -- idk? different from the rest 
+
+-- idk? different from the rest
+
+
 type Remote a
     = Loading
     | Failure Http.Error

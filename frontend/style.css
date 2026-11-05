@@ -68,11 +68,26 @@
     flex-wrap: wrap; */
 }
 
-.movie-showings button {
+a.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 6px;
+    border: 1px outset buttonborder;
+    border-radius: 3px;
+    color: buttontext;
+    background-color: buttonface;
+    text-decoration: none;
     height: 40px;
     width: 100px;
     font-size: larger;
 }
+
+/* .movie-showings button {
+    height: 40px;
+    width: 100px;
+    font-size: larger;
+} */
 
 .showings {
     display: flex;

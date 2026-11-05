@@ -1,13 +1,10 @@
 module Utils exposing (..)
 
 import Http
-import Set exposing (Set)
-import Time
+import Set
 import Types exposing (..)
 import Url exposing (Protocol(..))
-import Calender as C
 
---ideal.
 httpErrorToString : Http.Error -> String
 httpErrorToString err =
     case err of
@@ -26,13 +23,12 @@ httpErrorToString err =
         Http.NetworkError ->
             "network error"
 
-
-
---ideal
 unique : List comparable -> List comparable
 unique list =
     list |> Set.fromList |> Set.toList
 
-
--- constructor type thing. was thinking about putting this in types like oop but it seems wrong. maybe just in main above where it is used would be better
-
+findById : Int -> List { a | id : Int } -> Maybe { a | id : Int }
+findById id items =
+    items
+        |> List.filter (\item -> item.id == id)
+        |> List.head
