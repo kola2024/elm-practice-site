@@ -99,7 +99,7 @@ main :: proc() {
 get_all :: proc(req: ^http.Request, res: ^http.Response) {
 	err := http.respond_json(res, cinema)
 	if err != nil {fmt.eprintln("json marshal err:", err)
-		http.respond(res, http.Status.Im_A_Teapot)
+		http.respond(res, http.Status.Internal_Server_Error)
 	} else do return
 }
 
@@ -109,20 +109,20 @@ serve_files :: proc(req: ^http.Request, res: ^http.Response) {
 
 	//characters that may mean something to windows
 	if strings.contains_any(path, "\\:\x00") {
-		http.respond(res, http.Status.Im_A_Teapot)
+		http.respond(res, http.Status.Bad_Request)
 		return
 	}
 
 	clean := slashpath.clean(path, context.temp_allocator)
 	if !strings.has_prefix(clean, "/") {
-		http.respond(res, http.Status.Im_A_Teapot)
+		http.respond(res, http.Status.Bad_Request)
 		return
 	}
 	if clean == "/" do clean = "/index.html"
 
 	file_path, jerr := filepath.join([]string{FRONTEND_DIR, clean[1:]}, context.temp_allocator)
 	if jerr != nil {
-		http.respond(res, http.Status.Im_A_Teapot)
+		http.respond(res, http.Status.Internal_Server_Error)
 		return
 	}
 
@@ -137,17 +137,17 @@ serve_files :: proc(req: ^http.Request, res: ^http.Response) {
 		len(full_abs) > len(root_abs) &&
 		(full_abs[len(root_abs)] == '\\' || full_abs[len(root_abs)] == '/')
 	if !inside {
-		http.respond(res, http.Status.Im_A_Teapot)
+		http.respond(res, http.Status.Forbidden)
 		return
 	}
 
-	// target := full_abs
-	// if !os.exists(full_abs) || os.is_dir(full_abs) {
-	// 	index, _ := filepath.join([]string{FRONTEND_DIR, "index.html"}, context.temp_allocator)
-	// 	target, _ := filepath.abs(index, context.temp_allocator)
-	// }
+	target := full_abs
+	if !os.exists(full_abs) || os.is_dir(full_abs) {
+		index, _ := filepath.join([]string{FRONTEND_DIR, "index.html"}, context.temp_allocator)
+		target, _ = filepath.abs(index, context.temp_allocator)
+	}
 
-	http.respond_file(res, full_abs)
+	http.respond_file(res, target)
 }
 
 

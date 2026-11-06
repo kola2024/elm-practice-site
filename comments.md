@@ -28,7 +28,9 @@ but honestly the above wouldnt be too bad ^ as it can only be checked in json ve
 ive kind of designed this json wrong. just switch to a db lol.
 
 major things:
-    finish seats page: availability list passed in to viewSeat. css. whole dsign overall
+    finish seats page: css. whole dsign overall
+    if necessary, can put views into own files, separated by page.
+    refreshing page makes it weird .. ? css not given proeprly ?
 
 
 final things (make debugging harder):

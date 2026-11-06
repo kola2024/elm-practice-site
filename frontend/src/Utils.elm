@@ -32,3 +32,10 @@ findById id items =
     items
         |> List.filter (\item -> item.id == id)
         |> List.head
+
+--just named differently for the one type that uses it.
+findByScreenId : Int -> List { a | screen_id : Int } -> Maybe { a | screen_id : Int }
+findByScreenId id items =
+    items
+        |> List.filter (\item -> item.screen_id == id)
+        |> List.head

@@ -46,6 +46,7 @@ type alias ShowingDetails =
     , screen : Screen
     , layout : Layout
     , movie : Movie
+    , availability : Availability
     }
 
 
@@ -63,9 +64,13 @@ type alias Screen =
     , layout_id : Int
     }
 
-
 type alias Layout =
     { id : Int
+    , data : String
+    }
+
+type alias Availability =
+    { screen_id : Int
     , data : String
     }
 

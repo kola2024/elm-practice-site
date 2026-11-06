@@ -109,3 +109,9 @@ a.button {
     object-fit: fill;
     display: block;
 }
+
+.seat-row button {
+    width: 27px;
+    height: 27px;
+    align-items: center;
+}

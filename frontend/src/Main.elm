@@ -63,12 +63,13 @@ type alias Model =
     , route : Route
     , localDate : Date
     , cinema : Remote Cinema
+    , availability : List Availability
     }
 
 
 init : () -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ url key =
-    ( { key = key, route = toRoute url, localDate = ( 2026, 1, 1 ), cinema = Loading }
+    ( { key = key, route = toRoute url, localDate = ( 2026, 1, 1 ), cinema = Loading, availability = [] }
       --time: 1/1/26 00:00
     , fetchCinema
     )
@@ -108,7 +109,7 @@ update msg model =
             ( { model | route = toRoute url }, Cmd.none )
 
         GotCinema (Ok cinema) ->
-            ( { model | cinema = Success cinema }, Cmd.none )
+            ( { model | cinema = Success cinema, availability = populateAvailability cinema }, Cmd.none )
 
         GotCinema (Err err) ->
             ( { model | cinema = Failure err }, Cmd.none )
@@ -118,6 +119,29 @@ update msg model =
 
 
 
+-- signature: List Layout (size of cinema.showings)
+-- for each showing in cinema.showings
+-- map showing.screen_id -> screen
+-- map screen.layout_id & screen.id -> layout{screen.layout_id, screen.(layout_id->layout).data}
+
+
+populateAvailability : Cinema -> List Availability
+populateAvailability cinema =
+    List.filterMap (availabilityForShowing cinema) cinema.showings
+
+
+availabilityForShowing : Cinema -> Showing -> Maybe Availability
+availabilityForShowing cinema showing =
+    U.findById showing.screen_id cinema.screens
+        |> Maybe.andThen
+            (\screen ->
+                U.findById screen.layout_id cinema.layouts
+                    |> Maybe.map (\layout -> Availability screen.id layout.data)
+            )
+
+
+
+--Maybe.andThen (\screen -> U.findById screen.layout_id cinema.layouts)) cinema.showings
 -- VIEW
 
 
@@ -133,15 +157,15 @@ view model =
                 text (U.httpErrorToString err)
 
             Success cinema ->
-                viewSite model.route model cinema
+                viewSite model.route model cinema model.availability
 
         --<- a little messy? could do switch case here
         ]
     }
 
 
-viewSite : Route -> Model -> Cinema -> Html Msg
-viewSite route model cinema =
+viewSite : Route -> Model -> Cinema -> List Availability -> Html Msg
+viewSite route model cinema availability =
     case route of
         Home ->
             div [ Attr.class "movies" ]
@@ -153,33 +177,41 @@ viewSite route model cinema =
 
         Showing id ->
             case
-                U.findById id (List.map (showingToLocal Time.utc) cinema.showings)
-                    --WOW! this looks awful! trust me it looked super nice unformatted. maybe we can not use pipes? or do a function
-                    |> Maybe.andThen
-                        (\sh ->
-                            U.findById sh.movie_id cinema.movies
-                                |> Maybe.andThen
-                                    (\m ->
-                                        U.findById sh.screen_id cinema.screens
-                                            |> Maybe.andThen
-                                                (\sc ->
-                                                    U.findById sc.layout_id cinema.layouts
-                                                        |> Maybe.map (\l -> ShowingDetails sh sc l m)
-                                                )
-                                    )
-                        )
+                List.map (showingToLocal Time.utc) cinema.showings
+                    |> U.findById id
+                    |> Maybe.andThen (showingDetails cinema availability)
             of
                 Nothing ->
                     h1 [] [ text "this page should not exist." ]
 
-                Just { showing, screen, layout, movie } ->
-                    div []
-                        [ h1 [] [ text ("showing for " ++ movie.title ++ " at " ++ C.formatTime showing.hour showing.minute ++ " for screen " ++ String.fromInt screen.id) ]
-                        , viewLayout layout.data --parse somehow to split up data
-                        ]
+                Just details ->
+                    --outdated by now. should be Just ShowingDetails
+                    viewShowing details
 
         Unknown ->
             h1 [] [ text "this page should not exist. href is WRONG." ]
+
+
+showingDetails : Cinema -> List Availability -> LocalShowing -> Maybe ShowingDetails
+showingDetails cinema availability sh =
+    let
+        screen =
+            U.findById sh.screen_id cinema.screens
+
+        layout =
+            screen
+                |> Maybe.andThen (\sc -> U.findById sc.layout_id cinema.layouts)
+    in
+    Maybe.map4 (ShowingDetails sh) screen layout (U.findById sh.movie_id cinema.movies) (U.findByScreenId sh.screen_id availability)
+
+
+viewShowing : ShowingDetails -> Html Msg
+viewShowing details =
+    div []
+        [ h1 [] [ text ("showing for " ++ details.movie.title ++ " at " ++ C.formatTime details.showing.hour details.showing.minute ++ " for screen " ++ String.fromInt details.screen.id) ]
+        , viewLayout details.layout.data
+        , viewLayout details.availability.data
+        ]
 
 
 viewLayout : String -> Html Msg
@@ -189,13 +221,16 @@ viewLayout layout =
         seats =
             List.map String.toList (String.split "/" layout)
     in
-    div []
-        (List.map viewRow seats)
+    div [ Attr.class "layout" ]
+        [ h1 [] []
+        , div []
+            (List.map viewRow seats)
+        ]
 
 
 viewRow : List Char -> Html Msg
 viewRow row =
-    div []
+    div [ Attr.class "seat-row" ]
         (List.map viewSeat row)
 
 
@@ -203,13 +238,13 @@ viewSeat : Char -> Html msg
 viewSeat seat =
     case seat of
         'W' ->
-            button [ Attr.class "wheelchair-seat" ] [ text "w" ]
+            button [ Attr.class "wheelchair-seat" ] [ text "♿" ]
 
         '|' ->
-            button [ Attr.class "standard-seat" ] [ text "s" ]
+            button [ Attr.class "standard-seat" ] [ text "💺" ]
 
         _ ->
-            button [ Attr.class "no-seat" ] []
+            button [ Attr.class "no-seat" ] [ text "⬜" ]
 
 
 {-| css plan:
