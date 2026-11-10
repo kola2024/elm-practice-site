@@ -3,3 +3,4 @@
 *.exe
 elm-stuff/
 odin-http/
+env.odin

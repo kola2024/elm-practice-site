@@ -13,6 +13,8 @@ import http "odin-http"
 /* assumptions:
 file serving is secure enough to not leak everything
 http lib calls freeall
+
+in env: FORNTEND_ROOT
 */
 
 PORT :: 3001
@@ -58,7 +60,6 @@ Movie :: struct {
 
 cinema: Cinema
 
-FRONTEND_DIR :: "../frontend"
 CINEMA_JSON_DIR :: "../cinema.json"
 
 main :: proc() {
@@ -103,51 +104,60 @@ get_all :: proc(req: ^http.Request, res: ^http.Response) {
 	} else do return
 }
 
+is_inside :: proc(root, path: string) -> bool {
+	if len(path) <= len(root) || !strings.has_prefix(path, root) do return false
+	i := path[len(root)]
+	return i == '/' || i == '\\' 
+}
+
+is_file :: proc(path: string) -> bool {
+	return os.exists(path) && !os.is_dir(path)
+}
+
+
 //@PROD - potentially dangerous. maybe run from container ?
 serve_files :: proc(req: ^http.Request, res: ^http.Response) {
-	path := req.url_params[0]
+	raw := req.url_params[0]
 
-	//characters that may mean something to windows
-	if strings.contains_any(path, "\\:\x00") {
+	//illegal chars
+	if strings.contains_any(raw, "\\:\x00") {
 		http.respond(res, http.Status.Bad_Request)
 		return
 	}
 
-	clean := slashpath.clean(path, context.temp_allocator)
+	clean := slashpath.clean(raw, context.temp_allocator)
 	if !strings.has_prefix(clean, "/") {
 		http.respond(res, http.Status.Bad_Request)
 		return
 	}
-	if clean == "/" do clean = "/index.html"
+	//if clean == "/" do clean = "/index.html"
+	rel := "index.html" if clean == "/" else clean[1:]
 
-	file_path, jerr := filepath.join([]string{FRONTEND_DIR, clean[1:]}, context.temp_allocator)
+	final, jerr := filepath.join([]string{FRONTEND_ROOT, rel}, context.temp_allocator)
 	if jerr != nil {
 		http.respond(res, http.Status.Internal_Server_Error)
 		return
 	}
 
-	//verify the resolved path is still inside frontend
-	root_abs, e1 := filepath.abs(FRONTEND_DIR, context.temp_allocator)
-	full_abs, e2 := filepath.abs(file_path, context.temp_allocator)
-	//log1("root abs:", root_abs, "full abs:", full_abs)
-	if e1 != nil do fmt.eprintln("err:", e1)
-	if e2 != nil do fmt.eprintln("err:", e2)
-	inside :=
-		strings.has_prefix(full_abs, root_abs) &&
-		len(full_abs) > len(root_abs) &&
-		(full_abs[len(root_abs)] == '\\' || full_abs[len(root_abs)] == '/')
-	if !inside {
+	//double check
+	if !is_inside(FRONTEND_ROOT, final) {
 		http.respond(res, http.Status.Forbidden)
 		return
 	}
 
-	target := full_abs
-	if !os.exists(full_abs) || os.is_dir(full_abs) {
-		index, _ := filepath.join([]string{FRONTEND_DIR, "index.html"}, context.temp_allocator)
-		target, _ = filepath.abs(index, context.temp_allocator)
+	if is_file(final) {
+		http.respond_file(res, final)
+		return
 	}
 
-	http.respond_file(res, target)
+	if slashpath.ext(clean) != "" {
+		http.respond(res, http.Status.Not_Found)
+		return
+	}
+
+	//allow internal linking
+	index, _ := filepath.join({FRONTEND_ROOT, "index.html"}, context.temp_allocator)
+	http.respond_file(res, index)
 }
 
 

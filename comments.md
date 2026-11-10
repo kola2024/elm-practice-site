@@ -23,7 +23,7 @@ look into passing by id instead of by value?
 minor things:
 suppose it makes sense to add capability (eg. can do 3d)into layout/screen. but i dont really want to do that lol
 but honestly the above wouldnt be too bad ^ as it can only be checked in json verifier
-
+frontend/src is exposed. this isnt really an issue but probably remove for final unless dont care.
 
 ive kind of designed this json wrong. just switch to a db lol.
 
