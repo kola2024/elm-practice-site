@@ -92,6 +92,7 @@ type Msg
     | UrlChanged Url.Url
     | GotCinema (Result Http.Error Cinema)
     | Refetch
+    
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -136,8 +137,15 @@ availabilityForShowing cinema showing =
         |> Maybe.andThen
             (\screen ->
                 U.findById screen.layout_id cinema.layouts
-                    |> Maybe.map (\layout -> Availability screen.id layout.data)
+                    |> Maybe.map (\layout -> Availability screen.id (cleanAvailability layout.data))
             )
+
+
+cleanAvailability : String -> String
+cleanAvailability data =
+    String.replace "W" "F" data
+        |> String.replace "|" "F"
+        |> String.replace "." "U"
 
 
 
@@ -177,23 +185,22 @@ viewSite route model cinema availability =
 
         Showing id ->
             case
-                List.map (showingToLocal Time.utc) cinema.showings
+                List.map (makeLocalShowing Time.utc) cinema.showings
                     |> U.findById id
-                    |> Maybe.andThen (showingDetails cinema availability)
+                    |> Maybe.andThen (makeShowingDetails cinema availability)
             of
                 Nothing ->
                     h1 [] [ text "this page should not exist." ]
 
                 Just details ->
-                    --outdated by now. should be Just ShowingDetails
                     viewShowing details
 
         Unknown ->
             h1 [] [ text "this page should not exist. href is WRONG." ]
 
 
-showingDetails : Cinema -> List Availability -> LocalShowing -> Maybe ShowingDetails
-showingDetails cinema availability sh =
+makeShowingDetails : Cinema -> List Availability -> LocalShowing -> Maybe ShowingDetails
+makeShowingDetails cinema availability sh =
     let
         screen =
             U.findById sh.screen_id cinema.screens
@@ -209,17 +216,30 @@ viewShowing : ShowingDetails -> Html Msg
 viewShowing details =
     div []
         [ h1 [] [ text ("showing for " ++ details.movie.title ++ " at " ++ C.formatTime details.showing.hour details.showing.minute ++ " for screen " ++ String.fromInt details.screen.id) ]
-        , viewLayout details.layout.data
-        , viewLayout details.availability.data
+        , viewLayout details.layout.data details.availability.data
+
+        --, viewLayout details.availability.data
         ]
 
 
-viewLayout : String -> Html Msg
-viewLayout layout =
+
+-- string -> list char (rows) -\
+--                               > list seats
+-- string -> list char (rows) -/
+
+
+viewLayout : String -> String -> Html Msg
+viewLayout layout avail =
     let
-        seats : List (List Char)
+        rows_amount =
+            (String.split "/" layout)
+        i : List Char
+        i =
+            List.map Char.fromCode (List.range 65 (65+List.length rows_amount))
+
+        seats : List Row
         seats =
-            List.map String.toList (String.split "/" layout)
+            List.map3 makeRow i (charsFromData layout) (charsFromData avail) --(\l a -> List.map2 makeSeat l a)
     in
     div [ Attr.class "layout" ]
         [ h1 [] []
@@ -228,23 +248,86 @@ viewLayout layout =
         ]
 
 
-viewRow : List Char -> Html Msg
+charsFromData : String -> List (List Char)
+charsFromData data =
+    List.map String.toList (String.split "/" data)
+
+makeRow : Char -> List Char -> List Char -> Row
+makeRow id l a =
+    let
+        i = List.range 1 (List.length l)
+
+    in
+    { id = id
+    , seats = (List.map3 (makeSeat id) i l a)
+    }
+    
+
+makeSeat : Char -> Int -> Char -> Char -> Seat
+makeSeat row col kindChar availChar =
+    let
+        kind : SeatType
+        kind =
+            case kindChar of
+                'W' ->
+                    WheelchairSeat
+
+                '|' ->
+                    RegularSeat
+
+                _ ->
+                    NoSeat
+
+        avail : SeatAvail
+        avail =
+            case availChar of
+                'R' ->
+                    Reserved
+
+                'F' ->
+                    Free
+
+                _ ->
+                    Unavailable
+    in
+    { row = row
+    , column = col
+    , kind = kind
+    , avail = avail
+    }
+
+
+viewRow : Row -> Html Msg
 viewRow row =
     div [ Attr.class "seat-row" ]
-        (List.map viewSeat row)
+        (List.map viewSeat row.seats)
 
 
-viewSeat : Char -> Html msg
+viewSeat : Seat -> Html msg
 viewSeat seat =
-    case seat of
-        'W' ->
-            button [ Attr.class "wheelchair-seat" ] [ text "♿" ]
+    case seat.avail of
+        Reserved ->
+            a [ Attr.class "reserved-seat" ] [ text (String.fromChar seat.row), text (String.fromInt seat.column), viewSeatKind seat.kind ]
 
-        '|' ->
-            button [ Attr.class "standard-seat" ] [ text "💺" ]
+        Free ->
+            button [ Attr.class "free-seat" ] [ text (String.fromChar seat.row), text (String.fromInt seat.column),  viewSeatKind seat.kind ]
 
-        _ ->
-            button [ Attr.class "no-seat" ] [ text "⬜" ]
+        Unavailable ->
+            button [ Attr.class "unavailable-seat" ] [ viewSeatKind seat.kind ]
+
+
+viewSeatKind : SeatType -> Html msg
+viewSeatKind avail =
+    case avail of
+        WheelchairSeat ->
+            text "♿"
+
+        RegularSeat ->
+            text "💺"
+
+        NoSeat ->
+            text ""
+
 
 
 {-| css plan:
@@ -278,8 +361,8 @@ viewMovieCard zone today cinema movie =
         ]
 
 
-showingToLocal : Time.Zone -> Showing -> LocalShowing
-showingToLocal zone showing =
+makeLocalShowing : Time.Zone -> Showing -> LocalShowing
+makeLocalShowing zone showing =
     { id = showing.id
     , movie_id = showing.movie_id
     , screen_id = showing.screen_id
@@ -298,7 +381,7 @@ viewMovieShowings :
 viewMovieShowings zone today movieShowings =
     let
         localShowings =
-            List.map (showingToLocal zone) movieShowings
+            List.map (makeLocalShowing zone) movieShowings
     in
     div [ Attr.class "movie-showings" ]
         (List.map (viewDay localShowings today) (U.unique (List.map .date localShowings)))
@@ -340,7 +423,7 @@ viewFlag dayShowings flag =
 viewMovieShowing : LocalShowing -> Html msg
 viewMovieShowing showing =
     div [ Attr.class "showing" ]
-        [ a [ Attr.class "button", Attr.href ("/showing/" ++ String.fromInt showing.id) ]
+        [ a [ Attr.class "button", Attr.class "showing-button", Attr.href ("/showing/" ++ String.fromInt showing.id) ]
             [ text
                 (C.formatTime showing.hour showing.minute)
             ]

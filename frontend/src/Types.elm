@@ -1,5 +1,6 @@
 module Types exposing (..)
 
+import Html exposing (a)
 import Http
 import Time
 
@@ -50,6 +51,32 @@ type alias ShowingDetails =
     }
 
 
+type alias Row =
+    { id : Char
+    , seats : List Seat
+    }
+
+
+type alias Seat =
+    { column : Int
+    , row : Char
+    , kind : SeatType
+    , avail : SeatAvail
+    }
+
+
+type SeatType
+    = WheelchairSeat
+    | RegularSeat
+    | NoSeat
+
+
+type SeatAvail
+    = Reserved
+    | Free
+    | Unavailable
+
+
 {-| year, month, day
 -}
 type alias Date =
@@ -64,10 +91,12 @@ type alias Screen =
     , layout_id : Int
     }
 
+
 type alias Layout =
     { id : Int
     , data : String
     }
+
 
 type alias Availability =
     { screen_id : Int

@@ -78,9 +78,12 @@ a.button {
     color: buttontext;
     background-color: buttonface;
     text-decoration: none;
-    height: 40px;
-    width: 100px;
     font-size: larger;
+}
+
+.showing-button {
+        height: 40px;
+        width: 100px;
 }
 
 /* .movie-showings button {
@@ -114,4 +117,16 @@ a.button {
     width: 27px;
     height: 27px;
     align-items: center;
+}
+
+.reserved-seat {
+    background-color: red;
+}
+
+.free-seat {
+    background-color: green;
+}
+
+.unavailable-seat {
+    visibility: hidden;
 }
