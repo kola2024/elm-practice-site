@@ -8,6 +8,7 @@ import Html exposing (..)
 import Html.Attributes as Attr
 import Html.Events
 import Http
+import Json.Decode exposing (bool)
 import Time
 import Types exposing (..)
 import Url exposing (Protocol(..))
@@ -92,6 +93,7 @@ type Msg
     | UrlChanged Url.Url
     | GotCinema (Result Http.Error Cinema)
     | Refetch
+    | SeatSelected Availability Seat
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -117,12 +119,55 @@ update msg model =
         Refetch ->
             ( { model | cinema = Loading }, fetchCinema )
 
+        SeatSelected avail seat ->
+            ( { model | availability = reserveSeat model.availability avail seat }, Cmd.none )
+
 
 
 -- signature: List Layout (size of cinema.showings)
 -- for each showing in cinema.showings
 -- map showing.screen_id -> screen
 -- map screen.layout_id & screen.id -> layout{screen.layout_id, screen.(layout_id->layout).data}
+
+
+-- signature: List List List Seat (List Availability) -> Seat
+--  each avail needs scanned. Then each row in each avail can be checked for correct row_id of seat. Then each column can be checked
+
+
+reserveSeat : List Availability -> Availability -> Seat -> List Availability
+reserveSeat avails avail seat =
+    List.map
+        (\a ->
+            if a == avail then
+                reserve seat a
+
+            else
+                a
+        )
+        avails
+
+reserve : Seat -> Availability -> Availability --uninifhsed while i think about it
+reserve seat a =
+    List.map (\s -> 
+        if s == a.data then
+            a.s
+        else
+            seat
+        )
+        seat
+
+reserve2 : Seat -> List Row -> List Row
+reserve2 seat lr =
+    List.map2
+
+
+concatHashThing : Int -> Char -> Int
+concatHashThing i c =
+    let
+        b =
+            Char.toCode c
+    in
+    (b * 10000) + i
 
 
 populateAvailability : Cinema -> List Availability
@@ -136,15 +181,88 @@ availabilityForShowing cinema showing =
         |> Maybe.andThen
             (\screen ->
                 U.findById screen.layout_id cinema.layouts
-                    |> Maybe.map (\layout -> Availability screen.id (cleanAvailability layout.data))
+                    |> Maybe.map (\layout -> makeAvailability screen.id layout.data)
             )
 
 
-cleanAvailability : String -> String
-cleanAvailability data =
-    String.replace "W" "F" data
-        |> String.replace "|" "F"
-        |> String.replace "." "U"
+charsFromData : String -> List (List Char)
+charsFromData data =
+    List.map String.toList (String.split "/" data)
+
+
+makeRow : Char -> List Char -> List Char -> Row
+makeRow id l a =
+    let
+        i =
+            List.range 1 (List.length l)
+    in
+    { id = id
+    , seats = List.map3 (makeSeat id) i l a
+    }
+
+
+makeSeat : Char -> Int -> Char -> Char -> Seat
+makeSeat row col kindChar availChar =
+    let
+        kind : SeatType
+        kind =
+            case kindChar of
+                'W' ->
+                    WheelchairSeat
+
+                '|' ->
+                    RegularSeat
+
+                _ ->
+                    NoSeat
+
+        avail : SeatAvail
+        avail =
+            case availChar of
+                'R' ->
+                    Reserved
+
+                'F' ->
+                    Free
+
+                _ ->
+                    Unavailable
+    in
+    { row = row
+    , column = col
+    , kind = kind
+    , avail = avail
+    }
+
+
+debugSetChar : Int -> Char -> String -> String
+debugSetChar i c s =
+    String.left i s ++ String.fromChar c ++ String.dropLeft (i + 1) s
+
+
+makeAvailability : Int -> String -> Availability
+makeAvailability screen_id layout =
+    let
+        avail =
+            String.replace "W" "F" layout
+                |> String.replace "|" "F"
+                |> String.replace "." "U"
+                |> debugSetChar 5 'R'
+
+        rows_amount =
+            String.split "/" avail
+
+        i : List Char
+        i =
+            List.map Char.fromCode (List.range 65 (65 + List.length rows_amount))
+
+        seats : List Row
+        seats =
+            List.map3 makeRow i (charsFromData layout) (charsFromData avail)
+    in
+    { screen_id = screen_id
+    , data = seats
+    }
 
 
 
@@ -215,17 +333,17 @@ makeShowingDetails cinema availability sh =
 -- title title
 -- layout desc
 -- booking booking
+--todo:
 
---todo: 
 
 viewShowing : ShowingDetails -> Html Msg
 viewShowing details =
-    div [ Attr.class "seats-main"]
+    div [ Attr.class "seats-main" ]
         [ div [ Attr.class "seats-title" ]
             [ h1 [] [ text details.movie.title ]
             , p [] [ text ("Screen " ++ String.fromInt details.screen.id ++ " at " ++ C.formatTime details.showing.hour details.showing.minute) ]
             ]
-        , viewLayout details.layout.data details.availability.data
+        , viewLayout details.availability
         , div [ Attr.class "seats-info" ]
             [ div [ Attr.class "movie-sub-info" ]
                 [ button [] [ text details.movie.age_rating ]
@@ -233,10 +351,10 @@ viewShowing details =
                 ]
             , p [] [ text details.movie.description ]
             ]
-        , div [ Attr.class "seats-conformation" ] [
-            button [] [text "temp button"]
-            , p [] [ text "TEMP TEXT )N)UNE *G(HF****WI&*FT£R&*F()QW*PMFN LIU£QR NGOIYUTNY&N) G(OFEW)"]
-        ]
+        , div [ Attr.class "seats-confirmation" ]
+            [ p [] [ text "X tickets: X adult and X child. Seats XY, XY, and XY." ]
+            , button [] [ text "Confirm" ]
+            ]
 
         --, viewLayout details.availability.data
         ]
@@ -248,77 +366,13 @@ viewShowing details =
 -- string -> list char (rows) -/
 
 
-viewLayout : String -> String -> Html Msg
-viewLayout layout avail =
-    let
-        rows_amount =
-            String.split "/" layout
-
-        i : List Char
-        i =
-            List.map Char.fromCode (List.range 65 (65 + List.length rows_amount))
-
-        seats : List Row
-        seats =
-            List.map3 makeRow i (charsFromData layout) (charsFromData avail)
-
-        --(\l a -> List.map2 makeSeat l a)
-    in
+viewLayout : Availability -> Html Msg
+viewLayout avail =
     div [ Attr.class "layout" ]
         [ h1 [] []
-        , div []
-            (List.map viewRow seats)
+        , div [ Attr.class "layout-sub" ]
+            (List.map viewRow avail.data)
         ]
-
-
-charsFromData : String -> List (List Char)
-charsFromData data =
-    List.map String.toList (String.split "/" data)
-
-
-makeRow : Char -> List Char -> List Char -> Row
-makeRow id l a =
-    let
-        i =
-            List.range 1 (List.length l)
-    in
-    { id = id
-    , seats = List.map3 (makeSeat id) i l a
-    }
-
-
-makeSeat : Char -> Int -> Char -> Char -> Seat
-makeSeat row col kindChar availChar =
-    let
-        kind : SeatType
-        kind =
-            case kindChar of
-                'W' ->
-                    WheelchairSeat
-
-                '|' ->
-                    RegularSeat
-
-                _ ->
-                    NoSeat
-
-        avail : SeatAvail
-        avail =
-            case availChar of
-                'R' ->
-                    Reserved
-
-                'F' ->
-                    Free
-
-                _ ->
-                    Unavailable
-    in
-    { row = row
-    , column = col
-    , kind = kind
-    , avail = avail
-    }
 
 
 viewRow : Row -> Html Msg
@@ -333,7 +387,7 @@ viewSeat : Seat -> Html msg
 viewSeat seat =
     case seat.avail of
         Reserved ->
-            a [ Attr.class "reserved-seat" ] [ text (String.fromInt seat.column), viewSeatKind seat.kind ]
+            button [ Attr.class "reserved-seat" ] [ text (String.fromInt seat.column), viewSeatKind seat.kind ]
 
         Free ->
             button [ Attr.class "free-seat" ] [ text (String.fromInt seat.column), viewSeatKind seat.kind ]

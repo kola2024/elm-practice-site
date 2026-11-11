@@ -1,6 +1,5 @@
 module Types exposing (..)
 
-import Html exposing (a)
 import Http
 import Time
 
@@ -100,7 +99,7 @@ type alias Layout =
 
 type alias Availability =
     { screen_id : Int
-    , data : String
+    , data : List Row
     }
 
 

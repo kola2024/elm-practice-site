@@ -54,6 +54,7 @@
     width: 35px;
     font-size: small;
 }
+
 /*figure out how to make hover not change border or whatever*/
 /* .movie-sub-info button:hover {
     background-color: inherit;
@@ -82,8 +83,8 @@ a.button {
 }
 
 .showing-button {
-        height: 40px;
-        width: 100px;
+    height: 40px;
+    width: 100px;
 }
 
 /* .movie-showings button {
@@ -113,11 +114,7 @@ a.button {
     display: block;
 }
 
-.seat-row button {
-    width: 27px;
-    height: 27px;
-    align-items: center;
-}
+
 
 .reserved-seat {
     background-color: red;
@@ -131,30 +128,47 @@ a.button {
     visibility: hidden;
 }
 
+.seat-row button {
+    width: min(40px, 7cqw);
+    height: auto;
+    aspect-ratio: 1;
+    flex: none;
+}
+
 .seat-row {
     display: flex;
     align-items: center;
-    flex-wrap: nowrap;
+    gap: 1cqw;
 }
 
-.seat-row > * {
-    flex-shrink: 1;
-    min-width: 0;
+@media (max-width: 500px) {
+    .seat-row>* {
+        flex-shrink: 1;
+        min-width: 0;
+    }
 }
 
 .seats-main {
     display: grid;
-    grid-template-columns: 150px 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 40%);
     grid-template-areas:
         "seats-title   seats-title"
         "layout   seats-info"
-        "seats-confirmation   seats-confirmation";
+        "seats-confirmation   1seats-confirmation";
     gap: 1rem;
+}
+
+/*layout must take priority over seats-info. right now seats-info always takes 50% of screen*/
+/*additionally, layout should shrink the buttons/layout div instead of wrapping or allowing seats to go offscreen*/
+.layout {
+    grid-area: layout;
+    min-width: 0;
+    container-type: inline-size;
 }
 
 @media (max-width: 500px) {
     .seats-main {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         grid-template-areas:
             "seats-title"
             "layout"
@@ -165,16 +179,35 @@ a.button {
 
 .seats-title {
     grid-area: seats-title;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
 }
 
 .seats-info {
     grid-area: seats-info;
+    align-content: center;
 }
 
-.layout {
-    grid-area: layout;
+@media (min-width: 500px) {
+    .seats-info {
+        max-width: 50vw;
+        /* margin-left: auto; */
+    }
+}
+
+
+
+@media (min-width: 500px) {
+    .layout {
+        min-width: 50vw;
+        /* margin-right: auto; */
+    }
 }
 
 .seats-confirmation {
     grid-area: seats-confirmation;
+        display: flex;
+    flex-direction: column;
+    align-items: center;
 }
