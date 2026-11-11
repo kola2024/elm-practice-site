@@ -5,8 +5,7 @@ import Time
 
 
 type alias Cinema =
-    { nextId : NextId
-    , showings : List Showing
+    { showings : List Showing
     , screens : List Screen
     , layouts : List Layout
     , movies : List Movie
@@ -25,24 +24,12 @@ type alias Showing =
     { id : Int
     , screen_id : Int
     , movie_id : Int
-    , time : Time.Posix
+    , posix : Time.Posix
     , flag : String
     }
-
-
-type alias LocalShowing =
-    { id : Int
-    , screen_id : Int
-    , movie_id : Int
-    , date : Date
-    , hour : Int
-    , minute : Int
-    , flag : String
-    }
-
 
 type alias ShowingDetails =
-    { showing : LocalShowing
+    { showing : Showing
     , screen : Screen
     , layout : Layout
     , movie : Movie
@@ -75,14 +62,16 @@ type SeatAvail
     | Free
     | Unavailable
 
-
-{-| year, month, day
--}
 type alias Date =
-    ( Int
-    , Int
-    , Int
-    )
+    { year: Int
+    , month: Int
+    , day: Int
+    }
+
+type alias Time =
+    { hour: Int
+    , minute: Int
+    }
 
 
 type alias Screen =
@@ -116,7 +105,7 @@ type alias Movie =
 
 
 
--- idk? different from the rest
+-- 
 
 
 type Remote a

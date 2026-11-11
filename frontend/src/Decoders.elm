@@ -10,16 +10,6 @@ posixDecoder =
     D.int
         |> D.map (\seconds -> Time.millisToPosix (seconds * 1000))
 
-
-nextIdDecoder : D.Decoder NextId
-nextIdDecoder =
-    D.map4 NextId
-        (D.field "screen" D.int)
-        (D.field "movie" D.int)
-        (D.field "showing" D.int)
-        (D.field "layout" D.int)
-
-
 showingDecoder : D.Decoder Showing
 showingDecoder =
     D.map5 Showing
@@ -59,8 +49,7 @@ movieDecoder =
 
 cinemaDecoder : D.Decoder Cinema
 cinemaDecoder =
-    D.map5 Cinema
-        (D.field "next_id" nextIdDecoder)
+    D.map4 Cinema
         (D.field "showings" (D.list showingDecoder))
         (D.field "screens" (D.list screenDecoder))
         (D.field "layouts" (D.list layoutDecoder))

@@ -8,7 +8,6 @@ import Html exposing (..)
 import Html.Attributes as Attr
 import Html.Events
 import Http
-import Json.Decode exposing (bool)
 import Time
 import Types exposing (..)
 import Url exposing (Protocol(..))
@@ -70,7 +69,7 @@ type alias Model =
 
 init : () -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ url key =
-    ( { key = key, route = toRoute url, localDate = ( 2026, 1, 1 ), cinema = Loading, availability = [] }
+    ( { key = key, route = toRoute url, localDate = { year = 2026, month = 1, day = 1 }, cinema = Loading, availability = [] }
       --time: 1/1/26 00:00
     , fetchCinema
     )
@@ -93,7 +92,10 @@ type Msg
     | UrlChanged Url.Url
     | GotCinema (Result Http.Error Cinema)
     | Refetch
-    | SeatSelected Availability Seat
+
+
+
+-- | SeatSelected Availability Seat
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -119,55 +121,45 @@ update msg model =
         Refetch ->
             ( { model | cinema = Loading }, fetchCinema )
 
-        SeatSelected avail seat ->
-            ( { model | availability = reserveSeat model.availability avail seat }, Cmd.none )
 
 
-
+-- SeatSelected avail seat ->
+--     ( { model | availability = reserveSeat model.availability avail seat }, Cmd.none )
 -- signature: List Layout (size of cinema.showings)
 -- for each showing in cinema.showings
 -- map showing.screen_id -> screen
 -- map screen.layout_id & screen.id -> layout{screen.layout_id, screen.(layout_id->layout).data}
-
-
 -- signature: List List List Seat (List Availability) -> Seat
 --  each avail needs scanned. Then each row in each avail can be checked for correct row_id of seat. Then each column can be checked
-
-
-reserveSeat : List Availability -> Availability -> Seat -> List Availability
-reserveSeat avails avail seat =
-    List.map
-        (\a ->
-            if a == avail then
-                reserve seat a
-
-            else
-                a
-        )
-        avails
-
-reserve : Seat -> Availability -> Availability --uninifhsed while i think about it
-reserve seat a =
-    List.map (\s -> 
-        if s == a.data then
-            a.s
-        else
-            seat
-        )
-        seat
-
-reserve2 : Seat -> List Row -> List Row
-reserve2 seat lr =
-    List.map2
-
-
-concatHashThing : Int -> Char -> Int
-concatHashThing i c =
-    let
-        b =
-            Char.toCode c
-    in
-    (b * 10000) + i
+-- reserveSeat : List Availability -> Availability -> Seat -> List Availability
+-- reserveSeat avails avail seat =
+--     List.map
+--         (\a ->
+--             if a == avail then
+--                 reserve seat a
+--             else
+--                 a
+--         )
+--         avails
+-- reserve : Seat -> Availability -> Availability --uninifhsed while i think about it
+-- reserve seat a =
+--     List.map (\s ->
+--         if s == a.data then
+--             a.s
+--         else
+--             seat
+--         )
+--         seat
+-- reserve2 : Seat -> List Row -> List Row
+-- reserve2 seat lr =
+--     List.map2
+-- concatHashThing : Int -> Char -> Int
+-- concatHashThing i c =
+--     let
+--         b =
+--             Char.toCode c
+--     in
+--     (b * 10000) + i
 
 
 populateAvailability : Cinema -> List Availability
@@ -296,13 +288,13 @@ viewSite route model cinema availability =
             div [ Attr.class "movies" ]
                 --messy. later if expanded on put in own viewMovie
                 --unecessary div?
-                [ div [ Attr.class "movie-cards" ] (List.map (viewMovieCard Time.utc model.localDate cinema) cinema.movies)
+                [ div [ Attr.class "movie-cards" ] (List.map (viewMovieCard model.localDate cinema) cinema.movies)
                 , button [ Html.Events.onClick Refetch ] [ text "Reload" ]
                 ]
 
         Showing id ->
             case
-                List.map (makeLocalShowing Time.utc) cinema.showings
+                cinema.showings
                     |> U.findById id
                     |> Maybe.andThen (makeShowingDetails cinema availability)
             of
@@ -316,7 +308,7 @@ viewSite route model cinema availability =
             h1 [] [ text "this page should not exist. href is WRONG." ]
 
 
-makeShowingDetails : Cinema -> List Availability -> LocalShowing -> Maybe ShowingDetails
+makeShowingDetails : Cinema -> List Availability -> Showing -> Maybe ShowingDetails
 makeShowingDetails cinema availability sh =
     let
         screen =
@@ -338,10 +330,14 @@ makeShowingDetails cinema availability sh =
 
 viewShowing : ShowingDetails -> Html Msg
 viewShowing details =
+    let
+        hhmm =
+            C.timeFromPosix Time.utc details.showing.posix
+    in
     div [ Attr.class "seats-main" ]
         [ div [ Attr.class "seats-title" ]
             [ h1 [] [ text details.movie.title ]
-            , p [] [ text ("Screen " ++ String.fromInt details.screen.id ++ " at " ++ C.formatTime details.showing.hour details.showing.minute) ]
+            , p [] [ text ("Screen " ++ String.fromInt details.screen.id ++ " at " ++ C.formatTime hhmm.hour hhmm.minute) ]
             ]
         , viewLayout details.availability
         , div [ Attr.class "seats-info" ]
@@ -416,13 +412,11 @@ top right: rating (button for now as placeholder graphic) and title
 description directly under
 bottom half: dedicated to showings
 -}
-viewMovieCard :
-    Time.Zone
-    -> Date
+viewMovieCard : Date
     -> Cinema
     -> Movie
     -> Html msg
-viewMovieCard zone today cinema movie =
+viewMovieCard today cinema movie =
     div [ Attr.class "movie-card" ]
         [ div [ Attr.class "movie-image" ]
             [ img [ Attr.src movie.image_link ] [] ]
@@ -434,43 +428,31 @@ viewMovieCard zone today cinema movie =
                 ]
             , p [] [ text movie.description ]
             ]
-        , viewMovieShowings zone today (List.filter (\s -> s.movie_id == movie.id) cinema.showings)
+        , viewMovieShowings today (List.filter (\s -> s.movie_id == movie.id) cinema.showings)
 
         --, a [ Attr.href movie.trailer_link ] [ text "trailer" ] --maybe not for simple start. prob img would be clickable for this anyway
         ]
 
 
-makeLocalShowing : Time.Zone -> Showing -> LocalShowing
-makeLocalShowing zone showing =
-    { id = showing.id
-    , movie_id = showing.movie_id
-    , screen_id = showing.screen_id
-    , date = C.dateFromPosix zone showing.time
-    , hour = Time.toHour zone showing.time
-    , minute = Time.toMinute zone showing.time
-    , flag = showing.flag
-    }
-
-
-viewMovieShowings :
-    Time.Zone
-    -> Date
-    -> List Showing
-    -> Html msg
-viewMovieShowings zone today movieShowings =
-    let
-        localShowings =
-            List.map (makeLocalShowing zone) movieShowings
-    in
+viewMovieShowings : Date -> List Showing -> Html msg
+viewMovieShowings today showings =
     div [ Attr.class "movie-showings" ]
-        (List.map (viewDay localShowings today) (U.unique (List.map .date localShowings)))
+        (List.map (viewDay showings today) (U.unique (List.map (\s -> C.dateFromPosix Time.utc s.posix) showings)))
 
+-- List.map
+--         (\a ->
+--             if a == avail then
+--                 reserve seat a
+--             else
+--                 a
+--         )
+--         avails
 
-viewDay : List LocalShowing -> Date -> Date -> Html msg
+viewDay : List Showing -> Date -> Date -> Html msg
 viewDay showings today date =
     let
         dayShowings =
-            List.filter (\s -> s.date == date) showings
+            List.filter (\s -> C.dateFromPosix Time.utc s.posix == date) showings
     in
     div [ Attr.class "day" ]
         [ h3 []
@@ -487,7 +469,7 @@ viewDay showings today date =
         ]
 
 
-viewFlag : List LocalShowing -> String -> Html msg
+viewFlag : List Showing -> String -> Html msg
 viewFlag dayShowings flag =
     let
         groupShowings =
@@ -499,11 +481,15 @@ viewFlag dayShowings flag =
         ]
 
 
-viewMovieShowing : LocalShowing -> Html msg
+viewMovieShowing : Showing -> Html msg
 viewMovieShowing showing =
+    let
+        hhmm =
+            C.timeFromPosix Time.utc showing.posix
+    in
     div [ Attr.class "showing" ]
         [ a [ Attr.class "button", Attr.class "showing-button", Attr.href ("/showing/" ++ String.fromInt showing.id) ]
             [ text
-                (C.formatTime showing.hour showing.minute)
+                (C.formatTime hhmm.hour hhmm.minute)
             ]
         ]

@@ -51,15 +51,22 @@ intFromMonth m =
 
 dateFromPosix : Time.Zone -> Time.Posix -> Date
 dateFromPosix zone posix =
-    ( Time.toYear zone posix
-    , intFromMonth (Time.toMonth zone posix)
-    , Time.toDay zone posix
-    )
+    { year = Time.toYear zone posix
+    , month = intFromMonth (Time.toMonth zone posix)
+    , day = Time.toDay zone posix
+    }
+
+
+timeFromPosix : Time.Zone -> Time.Posix -> Time
+timeFromPosix zone posix =
+    { hour = Time.toHour zone posix
+    , minute = Time.toMinute zone posix
+    }
 
 
 formatDate : Date -> String
-formatDate ( year, month, day ) =
-    zeroPad day ++ "/" ++ zeroPad month ++ "/" ++ String.fromInt year
+formatDate d =
+    zeroPad d.day ++ "/" ++ zeroPad d.month ++ "/" ++ String.fromInt d.year
 
 
 formatTime : Int -> Int -> String
