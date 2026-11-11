@@ -21,10 +21,17 @@ but honestly the above wouldnt be too bad ^ as it can only be checked in json ve
 major things:
     if necessary, can put views into own files, separated by page.
 
+CLEAN UP NEEDED
+
+
 css:
     layout visual needs to shrink instead of wrap
     SVG for seat instead of buttons maybe?
-    seats page
+        seats page
+        center title
+        dont shrink seats on wide or fix this somehow
+        center confirmation
+
 
 final things:
     site just does a one time ask for all data right now.

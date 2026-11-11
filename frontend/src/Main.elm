@@ -92,7 +92,6 @@ type Msg
     | UrlChanged Url.Url
     | GotCinema (Result Http.Error Cinema)
     | Refetch
-    
 
 
 update : Msg -> Model -> ( Model, Cmd Msg )
@@ -212,11 +211,32 @@ makeShowingDetails cinema availability sh =
     Maybe.map4 (ShowingDetails sh) screen layout (U.findById sh.movie_id cinema.movies) (U.findByScreenId sh.screen_id availability)
 
 
+
+-- title title
+-- layout desc
+-- booking booking
+
+--todo: 
+
 viewShowing : ShowingDetails -> Html Msg
 viewShowing details =
-    div []
-        [ h1 [] [ text ("showing for " ++ details.movie.title ++ " at " ++ C.formatTime details.showing.hour details.showing.minute ++ " for screen " ++ String.fromInt details.screen.id) ]
+    div [ Attr.class "seats-main"]
+        [ div [ Attr.class "seats-title" ]
+            [ h1 [] [ text details.movie.title ]
+            , p [] [ text ("Screen " ++ String.fromInt details.screen.id ++ " at " ++ C.formatTime details.showing.hour details.showing.minute) ]
+            ]
         , viewLayout details.layout.data details.availability.data
+        , div [ Attr.class "seats-info" ]
+            [ div [ Attr.class "movie-sub-info" ]
+                [ button [] [ text details.movie.age_rating ]
+                , p [] [ text (String.fromInt details.movie.minutes ++ "m") ]
+                ]
+            , p [] [ text details.movie.description ]
+            ]
+        , div [ Attr.class "seats-conformation" ] [
+            button [] [text "temp button"]
+            , p [] [ text "TEMP TEXT )N)UNE *G(HF****WI&*FT£R&*F()QW*PMFN LIU£QR NGOIYUTNY&N) G(OFEW)"]
+        ]
 
         --, viewLayout details.availability.data
         ]
@@ -232,14 +252,17 @@ viewLayout : String -> String -> Html Msg
 viewLayout layout avail =
     let
         rows_amount =
-            (String.split "/" layout)
+            String.split "/" layout
+
         i : List Char
         i =
-            List.map Char.fromCode (List.range 65 (65+List.length rows_amount))
+            List.map Char.fromCode (List.range 65 (65 + List.length rows_amount))
 
         seats : List Row
         seats =
-            List.map3 makeRow i (charsFromData layout) (charsFromData avail) --(\l a -> List.map2 makeSeat l a)
+            List.map3 makeRow i (charsFromData layout) (charsFromData avail)
+
+        --(\l a -> List.map2 makeSeat l a)
     in
     div [ Attr.class "layout" ]
         [ h1 [] []
@@ -252,16 +275,17 @@ charsFromData : String -> List (List Char)
 charsFromData data =
     List.map String.toList (String.split "/" data)
 
+
 makeRow : Char -> List Char -> List Char -> Row
 makeRow id l a =
     let
-        i = List.range 1 (List.length l)
-
+        i =
+            List.range 1 (List.length l)
     in
     { id = id
-    , seats = (List.map3 (makeSeat id) i l a)
+    , seats = List.map3 (makeSeat id) i l a
     }
-    
+
 
 makeSeat : Char -> Int -> Char -> Char -> Seat
 makeSeat row col kindChar availChar =
@@ -300,17 +324,19 @@ makeSeat row col kindChar availChar =
 viewRow : Row -> Html Msg
 viewRow row =
     div [ Attr.class "seat-row" ]
-        (List.map viewSeat row.seats)
+        (h3 [] [ text (String.fromChar row.id) ]
+            :: List.map viewSeat row.seats
+        )
 
 
 viewSeat : Seat -> Html msg
 viewSeat seat =
     case seat.avail of
         Reserved ->
-            a [ Attr.class "reserved-seat" ] [ text (String.fromChar seat.row), text (String.fromInt seat.column), viewSeatKind seat.kind ]
+            a [ Attr.class "reserved-seat" ] [ text (String.fromInt seat.column), viewSeatKind seat.kind ]
 
         Free ->
-            button [ Attr.class "free-seat" ] [ text (String.fromChar seat.row), text (String.fromInt seat.column),  viewSeatKind seat.kind ]
+            button [ Attr.class "free-seat" ] [ text (String.fromInt seat.column), viewSeatKind seat.kind ]
 
         Unavailable ->
             button [ Attr.class "unavailable-seat" ] [ viewSeatKind seat.kind ]
@@ -327,7 +353,6 @@ viewSeatKind avail =
 
         NoSeat ->
             text ""
-
 
 
 {-| css plan:

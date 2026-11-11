@@ -130,3 +130,51 @@ a.button {
 .unavailable-seat {
     visibility: hidden;
 }
+
+.seat-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+}
+
+.seat-row > * {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.seats-main {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    grid-template-areas:
+        "seats-title   seats-title"
+        "layout   seats-info"
+        "seats-confirmation   seats-confirmation";
+    gap: 1rem;
+}
+
+@media (max-width: 500px) {
+    .seats-main {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "seats-title"
+            "layout"
+            "seats-info"
+            "seats-confirmation";
+    }
+}
+
+.seats-title {
+    grid-area: seats-title;
+}
+
+.seats-info {
+    grid-area: seats-info;
+}
+
+.layout {
+    grid-area: layout;
+}
+
+.seats-confirmation {
+    grid-area: seats-confirmation;
+}
