@@ -63,13 +63,12 @@ type alias Model =
     , route : Route
     , localDate : Date
     , cinema : Remote Cinema
-    , availability : List Availability
     }
 
 
 init : () -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ url key =
-    ( { key = key, route = toRoute url, localDate = { year = 2026, month = 1, day = 1 }, cinema = Loading, availability = [] }
+    ( { key = key, route = toRoute url, localDate = { year = 2026, month = 1, day = 1 }, cinema = Loading }
       --time: 1/1/26 00:00
     , fetchCinema
     )
@@ -113,153 +112,13 @@ update msg model =
             ( { model | route = toRoute url }, Cmd.none )
 
         GotCinema (Ok cinema) ->
-            ( { model | cinema = Success cinema, availability = populateAvailability cinema }, Cmd.none )
+            ( { model | cinema = Success cinema }, Cmd.none )
 
         GotCinema (Err err) ->
             ( { model | cinema = Failure err }, Cmd.none )
 
         Refetch ->
             ( { model | cinema = Loading }, fetchCinema )
-
-
-
--- SeatSelected avail seat ->
---     ( { model | availability = reserveSeat model.availability avail seat }, Cmd.none )
--- signature: List Layout (size of cinema.showings)
--- for each showing in cinema.showings
--- map showing.screen_id -> screen
--- map screen.layout_id & screen.id -> layout{screen.layout_id, screen.(layout_id->layout).data}
--- signature: List List List Seat (List Availability) -> Seat
---  each avail needs scanned. Then each row in each avail can be checked for correct row_id of seat. Then each column can be checked
--- reserveSeat : List Availability -> Availability -> Seat -> List Availability
--- reserveSeat avails avail seat =
---     List.map
---         (\a ->
---             if a == avail then
---                 reserve seat a
---             else
---                 a
---         )
---         avails
--- reserve : Seat -> Availability -> Availability --uninifhsed while i think about it
--- reserve seat a =
---     List.map (\s ->
---         if s == a.data then
---             a.s
---         else
---             seat
---         )
---         seat
--- reserve2 : Seat -> List Row -> List Row
--- reserve2 seat lr =
---     List.map2
--- concatHashThing : Int -> Char -> Int
--- concatHashThing i c =
---     let
---         b =
---             Char.toCode c
---     in
---     (b * 10000) + i
-
-
-populateAvailability : Cinema -> List Availability
-populateAvailability cinema =
-    List.filterMap (availabilityForShowing cinema) cinema.showings
-
-
-availabilityForShowing : Cinema -> Showing -> Maybe Availability
-availabilityForShowing cinema showing =
-    U.findById showing.screen_id cinema.screens
-        |> Maybe.andThen
-            (\screen ->
-                U.findById screen.layout_id cinema.layouts
-                    |> Maybe.map (\layout -> makeAvailability screen.id layout.data)
-            )
-
-
-charsFromData : String -> List (List Char)
-charsFromData data =
-    List.map String.toList (String.split "/" data)
-
-
-makeRow : Char -> List Char -> List Char -> Row
-makeRow id l a =
-    let
-        i =
-            List.range 1 (List.length l)
-    in
-    { id = id
-    , seats = List.map3 (makeSeat id) i l a
-    }
-
-
-makeSeat : Char -> Int -> Char -> Char -> Seat
-makeSeat row col kindChar availChar =
-    let
-        kind : SeatType
-        kind =
-            case kindChar of
-                'W' ->
-                    WheelchairSeat
-
-                '|' ->
-                    RegularSeat
-
-                _ ->
-                    NoSeat
-
-        avail : SeatAvail
-        avail =
-            case availChar of
-                'R' ->
-                    Reserved
-
-                'F' ->
-                    Free
-
-                _ ->
-                    Unavailable
-    in
-    { row = row
-    , column = col
-    , kind = kind
-    , avail = avail
-    }
-
-
-debugSetChar : Int -> Char -> String -> String
-debugSetChar i c s =
-    String.left i s ++ String.fromChar c ++ String.dropLeft (i + 1) s
-
-
-makeAvailability : Int -> String -> Availability
-makeAvailability screen_id layout =
-    let
-        avail =
-            String.replace "W" "F" layout
-                |> String.replace "|" "F"
-                |> String.replace "." "U"
-                |> debugSetChar 5 'R'
-
-        rows_amount =
-            String.split "/" avail
-
-        i : List Char
-        i =
-            List.map Char.fromCode (List.range 65 (65 + List.length rows_amount))
-
-        seats : List Row
-        seats =
-            List.map3 makeRow i (charsFromData layout) (charsFromData avail)
-    in
-    { screen_id = screen_id
-    , data = seats
-    }
-
-
-
---Maybe.andThen (\screen -> U.findById screen.layout_id cinema.layouts)) cinema.showings
--- VIEW
 
 
 view : Model -> Browser.Document Msg
@@ -274,15 +133,15 @@ view model =
                 text (U.httpErrorToString err)
 
             Success cinema ->
-                viewSite model.route model cinema model.availability
+                viewSite model.route model cinema
 
         --<- a little messy? could do switch case here
         ]
     }
 
 
-viewSite : Route -> Model -> Cinema -> List Availability -> Html Msg
-viewSite route model cinema availability =
+viewSite : Route -> Model -> Cinema -> Html Msg
+viewSite route model cinema =
     case route of
         Home ->
             div [ Attr.class "movies" ]
@@ -296,56 +155,56 @@ viewSite route model cinema availability =
             case
                 cinema.showings
                     |> U.findById id
-                    |> Maybe.andThen (makeShowingDetails cinema availability)
             of
                 Nothing ->
                     h1 [] [ text "this page should not exist." ]
 
-                Just details ->
-                    viewShowing details
+                Just showing ->
+                    viewShowing showing cinema
 
         Unknown ->
             h1 [] [ text "this page should not exist. href is WRONG." ]
 
 
-makeShowingDetails : Cinema -> List Availability -> Showing -> Maybe ShowingDetails
-makeShowingDetails cinema availability sh =
-    let
-        screen =
-            U.findById sh.screen_id cinema.screens
-
-        layout =
-            screen
-                |> Maybe.andThen (\sc -> U.findById sc.layout_id cinema.layouts)
-    in
-    Maybe.map4 (ShowingDetails sh) screen layout (U.findById sh.movie_id cinema.movies) (U.findByScreenId sh.screen_id availability)
-
-
-
--- title title
--- layout desc
--- booking booking
---todo:
-
-
-viewShowing : ShowingDetails -> Html Msg
-viewShowing details =
+viewShowing : Showing -> Cinema -> Html Msg
+viewShowing showing cinema =
     let
         hhmm =
-            C.timeFromPosix Time.utc details.showing.posix
+            C.timeFromPosix Time.utc showing.posix
+
+        screen =
+            case U.findById showing.screen_id cinema.screens of
+                Just s ->
+                    s
+
+                Nothing ->
+                    Debug.log "SCREEN NOT FOUND"
+                        { layout = [], id = 0 }
+
+        --@fallback
+        movie =
+            case U.findById showing.movie_id cinema.movies of
+                Just m ->
+                    m
+
+                Nothing ->
+                    Debug.log "MOVIE NOT FOUND"
+                        { title = "", minutes = 0, release_year = 0, description = "", age_rating = "", image_link = "", trailer_link = "", id = 0 }
+
+        --@fallback
     in
     div [ Attr.class "seats-main" ]
         [ div [ Attr.class "seats-title" ]
-            [ h1 [] [ text details.movie.title ]
-            , p [] [ text ("Screen " ++ String.fromInt details.screen.id ++ " at " ++ C.formatTime hhmm.hour hhmm.minute) ]
+            [ h1 [] [ text movie.title ]
+            , p [] [ text ("Screen " ++ String.fromInt screen.id ++ " at " ++ C.formatTime hhmm.hour hhmm.minute) ]
             ]
-        , viewLayout details.availability
+        , viewLayout screen.layout
         , div [ Attr.class "seats-info" ]
             [ div [ Attr.class "movie-sub-info" ]
-                [ button [] [ text details.movie.age_rating ]
-                , p [] [ text (String.fromInt details.movie.minutes ++ "m") ]
+                [ button [] [ text movie.age_rating ]
+                , p [] [ text (String.fromInt movie.minutes ++ "m") ]
                 ]
-            , p [] [ text details.movie.description ]
+            , p [] [ text movie.description ]
             ]
         , div [ Attr.class "seats-confirmation" ]
             [ p [] [ text "X tickets: X adult and X child. Seats XY, XY, and XY." ]
@@ -362,12 +221,12 @@ viewShowing details =
 -- string -> list char (rows) -/
 
 
-viewLayout : Availability -> Html Msg
-viewLayout avail =
+viewLayout : List Row -> Html Msg
+viewLayout layout =
     div [ Attr.class "layout" ]
         [ h1 [] []
         , div [ Attr.class "layout-sub" ]
-            (List.map viewRow avail.data)
+            (List.map viewRow layout)
         ]
 
 
@@ -381,15 +240,16 @@ viewRow row =
 
 viewSeat : Seat -> Html msg
 viewSeat seat =
-    case seat.avail of
-        Reserved ->
-            button [ Attr.class "reserved-seat" ] [ text (String.fromInt seat.column), viewSeatKind seat.kind ]
+    -- case seat.avail of
+    --     Reserved ->
+    button [ Attr.class "reserved-seat" ] [ text (String.fromInt seat.column), viewSeatKind seat.kind ]
 
-        Free ->
-            button [ Attr.class "free-seat" ] [ text (String.fromInt seat.column), viewSeatKind seat.kind ]
 
-        Unavailable ->
-            button [ Attr.class "unavailable-seat" ] [ viewSeatKind seat.kind ]
+
+-- Free ->
+--     button [ Attr.class "free-seat" ] [ text (String.fromInt seat.column), viewSeatKind seat.kind ]
+-- Unavailable ->
+--     button [ Attr.class "unavailable-seat" ] [ viewSeatKind seat.kind ]
 
 
 viewSeatKind : SeatType -> Html msg
@@ -412,7 +272,8 @@ top right: rating (button for now as placeholder graphic) and title
 description directly under
 bottom half: dedicated to showings
 -}
-viewMovieCard : Date
+viewMovieCard :
+    Date
     -> Cinema
     -> Movie
     -> Html msg
@@ -439,14 +300,6 @@ viewMovieShowings today showings =
     div [ Attr.class "movie-showings" ]
         (List.map (viewDay showings today) (U.unique (List.map (\s -> C.dateFromPosix Time.utc s.posix) showings)))
 
--- List.map
---         (\a ->
---             if a == avail then
---                 reserve seat a
---             else
---                 a
---         )
---         avails
 
 viewDay : List Showing -> Date -> Date -> Html msg
 viewDay showings today date =

@@ -22,7 +22,7 @@ major things:
     if necessary, can put views into own files, separated by page.
 
 CLEAN UP NEEDED
-
+need a serious think about how avail is stored. can definetely rip layout and combine a few things into showing
 
 css:
     layout visual needs to shrink instead of wrap
@@ -39,7 +39,7 @@ final things:
     remove times that have already gone by in website (?)
     think about json editor/db  
 
-
+MISSING FROM TYPES: REPRESENTATION OF seat state
 
 personal notes:
 30/10: implemented filtering showings by date and flag. originally frustrating as code quality was poor. now very happy with it and even moduled code a little in a way i like

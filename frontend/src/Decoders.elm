@@ -1,14 +1,15 @@
 module Decoders exposing (..)
 
 import Json.Decode as D
-import Types exposing (..)
 import Time
+import Types exposing (..)
 
 
 posixDecoder : D.Decoder Time.Posix
 posixDecoder =
     D.int
         |> D.map (\seconds -> Time.millisToPosix (seconds * 1000))
+
 
 showingDecoder : D.Decoder Showing
 showingDecoder =
@@ -24,14 +25,61 @@ screenDecoder : D.Decoder Screen
 screenDecoder =
     D.map2 Screen
         (D.field "id" D.int)
-        (D.field "layout_id" D.int)
+        (D.field "layout" layoutDecoder)
 
-
-layoutDecoder : D.Decoder Layout
+layoutDecoder : D.Decoder (List Row)
 layoutDecoder =
-    D.map2 Layout
-        (D.field "id" D.int)
-        (D.field "data" D.string)
+    D.string |> D.andThen (\s -> D.succeed (parseLayout s))
+
+
+parseLayout : String -> List Row
+parseLayout data =
+    let
+        rows_data =
+            String.split "/" data
+
+        i : List Char
+        i =
+            List.map Char.fromCode (List.range 65 (65 + List.length rows_data - 1))
+    in
+    List.map2 makeRow i (charsFromData data)
+
+charsFromData : String -> List (List Char)
+charsFromData data =
+    List.map String.toList (String.split "/" data)
+
+makeRow : Char -> List Char -> Row
+makeRow id l =
+    let
+        i =
+            List.range 1 (List.length l)
+    in
+    { id = id
+    , seats = List.map2 (makeSeat id) i l
+    }
+
+
+makeSeat : Char -> Int -> Char -> Seat
+makeSeat row col kindChar =
+    let
+        kind : SeatType
+        kind =
+            case kindChar of
+                'W' ->
+                    WheelchairSeat
+
+                '|' ->
+                    RegularSeat
+
+                _ ->
+                    NoSeat
+    in
+    { row = row
+    , column = col
+    , kind = kind
+    }
+
+
 
 
 movieDecoder : D.Decoder Movie
@@ -49,8 +97,7 @@ movieDecoder =
 
 cinemaDecoder : D.Decoder Cinema
 cinemaDecoder =
-    D.map4 Cinema
+    D.map3 Cinema
         (D.field "showings" (D.list showingDecoder))
         (D.field "screens" (D.list screenDecoder))
-        (D.field "layouts" (D.list layoutDecoder))
         (D.field "movies" (D.list movieDecoder))

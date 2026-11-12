@@ -51,10 +51,6 @@ main :: proc() {
 		cinema.showings[:],
 		proc(e: main.Showing) -> int {return e.id},
 	)+1
-	cinema.next_id.layout = largest_id_in_slice(
-		cinema.layouts[:],
-		proc(e: main.Layout) -> int {return e.id},
-	)+1
 
 	largest_id_in_slice :: proc(s: []$T, id_accessor: proc(_: T) -> int) -> int {
 		if len(s) == 0 {

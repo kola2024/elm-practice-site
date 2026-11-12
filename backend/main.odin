@@ -23,14 +23,12 @@ Cinema :: struct {
     next_id: Next_Id,
     showings: [dynamic]Showing,
 	screens:  [dynamic]Screen,
-    layouts:  [dynamic]Layout,
 	movies:   [dynamic]Movie,
 }
 Next_Id :: struct {
     screen: int,
     movie: int,
     showing: int,
-    layout: int,
 }
 Showing :: struct {
     id: int,
@@ -41,12 +39,9 @@ Showing :: struct {
 }
 Screen :: struct {
 	id: int,
-	layout_id: int,
+	layout: string,
 }
-Layout :: struct {
-    id: int,
-    data: string,
-}
+
 Movie :: struct {
 	id:           int,
 	title:        string,

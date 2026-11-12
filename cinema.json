@@ -1,1 +1,170 @@
-{"next_id":{"screen":4,"movie":5,"showing":16,"layout":3},"showings":[{"id":1,"screen_id":1,"movie_id":1,"time":1767261600,"flag":""},{"id":2,"screen_id":1,"movie_id":1,"time":1767270600,"flag":""},{"id":3,"screen_id":1,"movie_id":1,"time":1767286800,"flag":""},{"id":13,"screen_id":1,"movie_id":1,"time":1767351600,"flag":"3D"},{"id":14,"screen_id":1,"movie_id":1,"time":1767366000,"flag":""},{"id":15,"screen_id":1,"movie_id":1,"time":1767382200,"flag":""},{"id":4,"screen_id":2,"movie_id":2,"time":1767263400,"flag":""},{"id":5,"screen_id":2,"movie_id":2,"time":1767277800,"flag":"3D"},{"id":6,"screen_id":2,"movie_id":2,"time":1767290400,"flag":""},{"id":10,"screen_id":2,"movie_id":2,"time":1767351600,"flag":""},{"id":11,"screen_id":2,"movie_id":2,"time":1767366000,"flag":""},{"id":12,"screen_id":2,"movie_id":2,"time":1767382200,"flag":"3D"},{"id":7,"screen_id":3,"movie_id":3,"time":1767263400,"flag":""},{"id":8,"screen_id":3,"movie_id":3,"time":1767270600,"flag":"3D"},{"id":9,"screen_id":3,"movie_id":3,"time":1767286800,"flag":"3D"}],"screens":[{"id":1,"layout_id":1},{"id":2,"layout_id":2},{"id":3,"layout_id":2}],"layouts":[{"id":1,"data":".|||.|||./.|||.|||./.W||.||W."},{"id":2,"data":".|||||.|||||./.|||||.|||||./..W|||.|||W.."}],"movies":[{"id":1,"title":"Cat Movie 1","minutes":123,"release_year":2024,"description":"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.","age_rating":"PG","image_link":"assets/movies/1.jpg","trailer_link":"https://example.com"},{"id":2,"title":"Cat Movie 2","minutes":168,"release_year":2025,"description":"Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.","age_rating":"12","image_link":"assets/movies/2.jpg","trailer_link":"https://example.com"},{"id":3,"title":"Cat Movie 3","minutes":89,"release_year":2026,"description":"Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.","age_rating":"18+","image_link":"assets/movies/3.jpg","trailer_link":"https://example.com"},{"id":4,"title":"Bread Movie 1","minutes":76,"release_year":2026,"description":"Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.","age_rating":"PG","image_link":"assets/movies/4.jpg","trailer_link":"https://example.com"}]}
+{
+    "next_id": {
+        "screen": 4,
+        "movie": 5,
+        "showing": 16
+    },
+    "showings": [
+        {
+            "id": 1,
+            "screen_id": 1,
+            "movie_id": 1,
+            "time": 1767261600,
+            "flag": ""
+        },
+        {
+            "id": 2,
+            "screen_id": 1,
+            "movie_id": 1,
+            "time": 1767270600,
+            "flag": ""
+        },
+        {
+            "id": 3,
+            "screen_id": 1,
+            "movie_id": 1,
+            "time": 1767286800,
+            "flag": ""
+        },
+        {
+            "id": 13,
+            "screen_id": 1,
+            "movie_id": 1,
+            "time": 1767351600,
+            "flag": "3D"
+        },
+        {
+            "id": 14,
+            "screen_id": 1,
+            "movie_id": 1,
+            "time": 1767366000,
+            "flag": ""
+        },
+        {
+            "id": 15,
+            "screen_id": 1,
+            "movie_id": 1,
+            "time": 1767382200,
+            "flag": ""
+        },
+        {
+            "id": 4,
+            "screen_id": 2,
+            "movie_id": 2,
+            "time": 1767263400,
+            "flag": ""
+        },
+        {
+            "id": 5,
+            "screen_id": 2,
+            "movie_id": 2,
+            "time": 1767277800,
+            "flag": "3D"
+        },
+        {
+            "id": 6,
+            "screen_id": 2,
+            "movie_id": 2,
+            "time": 1767290400,
+            "flag": ""
+        },
+        {
+            "id": 10,
+            "screen_id": 2,
+            "movie_id": 2,
+            "time": 1767351600,
+            "flag": ""
+        },
+        {
+            "id": 11,
+            "screen_id": 2,
+            "movie_id": 2,
+            "time": 1767366000,
+            "flag": ""
+        },
+        {
+            "id": 12,
+            "screen_id": 2,
+            "movie_id": 2,
+            "time": 1767382200,
+            "flag": "3D"
+        },
+        {
+            "id": 7,
+            "screen_id": 3,
+            "movie_id": 3,
+            "time": 1767263400,
+            "flag": ""
+        },
+        {
+            "id": 8,
+            "screen_id": 3,
+            "movie_id": 3,
+            "time": 1767270600,
+            "flag": "3D"
+        },
+        {
+            "id": 9,
+            "screen_id": 3,
+            "movie_id": 3,
+            "time": 1767286800,
+            "flag": "3D"
+        }
+    ],
+    "screens": [
+        {
+            "id": 1,
+            "layout": ".|||.|||./.|||.|||./.W||.||W."
+        },
+        {
+            "id": 2,
+            "layout": ".|||||.|||||./.|||||.|||||./..W|||.|||W.."
+        },
+        {
+            "id": 3,
+            "layout": ".|||||.|||||./.|||||.|||||./..W|||.|||W.."
+        }
+    ],
+    "movies": [
+        {
+            "id": 1,
+            "title": "Cat Movie 1",
+            "minutes": 123,
+            "release_year": 2024,
+            "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+            "age_rating": "PG",
+            "image_link": "assets/movies/1.jpg",
+            "trailer_link": "https://example.com"
+        },
+        {
+            "id": 2,
+            "title": "Cat Movie 2",
+            "minutes": 168,
+            "release_year": 2025,
+            "description": "Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
+            "age_rating": "12",
+            "image_link": "assets/movies/2.jpg",
+            "trailer_link": "https://example.com"
+        },
+        {
+            "id": 3,
+            "title": "Cat Movie 3",
+            "minutes": 89,
+            "release_year": 2026,
+            "description": "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.",
+            "age_rating": "18+",
+            "image_link": "assets/movies/3.jpg",
+            "trailer_link": "https://example.com"
+        },
+        {
+            "id": 4,
+            "title": "Bread Movie 1",
+            "minutes": 76,
+            "release_year": 2026,
+            "description": "Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
+            "age_rating": "PG",
+            "image_link": "assets/movies/4.jpg",
+            "trailer_link": "https://example.com"
+        }
+    ]
+}
