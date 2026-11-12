@@ -8,12 +8,12 @@ import Html exposing (..)
 import Html.Attributes as Attr
 import Html.Events
 import Http
+import Set
 import Time
 import Types exposing (..)
 import Url exposing (Protocol(..))
 import Url.Parser as Parser exposing ((</>))
 import Utils as U
-import Set
 
 
 
@@ -38,7 +38,7 @@ main =
 
 type Route
     = Home
-    | Showing Int
+    | Showing Availability
     | Unknown
 
 
@@ -46,27 +46,27 @@ routeParser : Parser.Parser (Route -> a) a
 routeParser =
     Parser.oneOf
         [ Parser.map Home Parser.top
-        , Parser.map Showing (Parser.s "showing" </> Parser.int)
+        , Parser.map initShowing (Parser.s "showing" </> Parser.int)
         ]
-
-loadRouteData : Route -> Msg
-loadRouteData route =
-    case route of 
-        Home ->
-            Sub.none
-        Showing i ->
-            LoadAvailability { showing_id = i, unavailable = Set.empty, selected = Set.empty}
-        Unknown ->
-            Cmd.none
 
 
 toRoute : Url.Url -> Route
 toRoute url =
     Maybe.withDefault Unknown (Parser.parse routeParser url)
 
+--some initial data must be passed to the model (rn just a Maybe Availability for the one page that needs data but can do union later)
+-- zerod data works fine but actual data: two options: http request from backend OR derive from cinema.showings
+-- http is more realistic and practical and separation of psuedo mutable vs immutable would be good
+-- derived is a blanket fix but it would be good enough for now (issue is seems to not be easy)
 
 
+initShowing : List Showing -> Int -> Route -- maybe fetch is needed after all. cant really grab the showing list before it exists. kind of circular? but not really?
+initShowing i =
+    let
+        showing = U.findById i 
 
+    in
+    Showing { showing_id = i, unavailable = Set.empty, selected = Set.empty } --dont make empty
 
 -- MODEL
 
@@ -108,6 +108,7 @@ type Msg
     | LoadAvailability Availability
 
 
+
 -- | SeatSelected Availability Seat
 
 
@@ -123,7 +124,7 @@ update msg model =
                     ( model, Nav.load href )
 
         UrlChanged url ->
-            ( { model | route = toRoute url }, loadRouteData (toRoute url) )
+            ( { model | route = toRoute url }, Cmd.none )
 
         GotCinema (Ok cinema) ->
             ( { model | cinema = Success cinema }, Cmd.none )
@@ -168,23 +169,23 @@ viewSite route model cinema =
                 , button [ Html.Events.onClick Refetch ] [ text "Reload" ]
                 ]
 
-        Showing id ->
+        Showing avail ->
             case
                 cinema.showings
-                    |> U.findById id
+                    |> U.findById avail.showing_id
             of
                 Nothing ->
                     h1 [] [ text "this page should not exist." ]
 
                 Just showing ->
-                    viewShowing showing cinema
+                    viewShowing showing cinema avail
 
         Unknown ->
             h1 [] [ text "this page should not exist. href is WRONG." ]
 
 
-viewShowing : Showing -> Cinema -> Html Msg
-viewShowing showing cinema =
+viewShowing : Showing -> Cinema -> Availability -> Html Msg
+viewShowing showing cinema avail =
     let
         hhmm =
             C.timeFromPosix Time.utc showing.posix
@@ -215,7 +216,7 @@ viewShowing showing cinema =
             [ h1 [] [ text movie.title ]
             , p [] [ text ("Screen " ++ String.fromInt screen.id ++ " at " ++ C.formatTime hhmm.hour hhmm.minute) ]
             ]
-        , viewLayout screen.layout
+        , viewLayout avail screen.layout
         , div [ Attr.class "seats-info" ]
             [ div [ Attr.class "movie-sub-info" ]
                 [ button [] [ text movie.age_rating ]
@@ -238,48 +239,58 @@ viewShowing showing cinema =
 -- string -> list char (rows) -/
 
 
-viewLayout : List Row -> Html Msg
-viewLayout layout =
+viewLayout : Availability -> List Row -> Html Msg
+viewLayout avail layout =
     div [ Attr.class "layout" ]
         [ h1 [] []
         , div [ Attr.class "layout-sub" ]
-            (List.map viewRow layout)
+            (List.map (viewRow avail) layout)
         ]
 
 
-viewRow : Row -> Html Msg
-viewRow row =
+viewRow : Availability -> Row -> Html Msg
+viewRow avail row =
     div [ Attr.class "seat-row" ]
         (h3 [] [ text (String.fromChar row.id) ]
-            :: List.map viewSeat row.seats
+            :: List.map (viewSeat avail) row.seats
         )
 
 
-viewSeat : Seat -> Html msg
-viewSeat seat =
-    -- case seat.avail of
-    --     Reserved ->
-    button [ Attr.class "reserved-seat" ] [ text (String.fromInt seat.column), viewSeatKind seat.kind ]
+viewSeat : Availability -> Seat -> Html msg
+viewSeat avail seat =
+    let
+        isSelected =
+            Set.member (tupleSeat seat) (Set.fromList (List.map tupleSeat (Set.toList avail.selected)))
 
+        isUnavailable =
+            Set.member (tupleSeat seat) (Set.fromList (List.map tupleSeat (Set.toList avail.unavailable)))
+    in
+    if isSelected then
+        button [ Attr.class "reserved-seat" ] (viewSeatKind seat)
 
+    else if isUnavailable then
+        button [ Attr.class "unavailable-seat" ] (viewSeatKind seat)
 
--- Free ->
---     button [ Attr.class "free-seat" ] [ text (String.fromInt seat.column), viewSeatKind seat.kind ]
--- Unavailable ->
---     button [ Attr.class "unavailable-seat" ] [ viewSeatKind seat.kind ]
+    else
+        button [ Attr.class "free-seat" ] (viewSeatKind seat)
 
+tupleSeat : Seat -> ( Char, Int )
+tupleSeat seat =
+    ( seat.row, seat.column )
 
-viewSeatKind : SeatType -> Html msg
-viewSeatKind avail =
-    case avail of
+--SLIGHTLY more reasonable. if viewSeat fails, now at least NoSeat is shown as not having a seat number. still bad!
+viewSeatKind : Seat -> List (Html msg)
+viewSeatKind seat =
+    case seat.kind of
         WheelchairSeat ->
-            text "♿"
+            [ text (String.fromInt seat.column), text "♿" ]
 
         RegularSeat ->
-            text "💺"
+            [ text (String.fromInt seat.column), text "💺" ]
 
         NoSeat ->
-            text ""
+            []
+
 
 
 {-| css plan:
