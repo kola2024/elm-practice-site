@@ -14,7 +14,7 @@ import Types exposing (..)
 import Url exposing (Protocol(..))
 import Url.Parser as Parser exposing ((</>))
 import Utils as U
-
+import Url exposing (Url)
 
 
 -- MAIN
@@ -38,7 +38,7 @@ main =
 
 type Route
     = Home
-    | Showing Availability
+    | Showing Int
     | Unknown
 
 
@@ -46,7 +46,7 @@ routeParser : Parser.Parser (Route -> a) a
 routeParser =
     Parser.oneOf
         [ Parser.map Home Parser.top
-        , Parser.map initShowing (Parser.s "showing" </> Parser.int)
+        , Parser.map Showing (Parser.s "showing" </> Parser.int)
         ]
 
 
@@ -58,15 +58,23 @@ toRoute url =
 -- zerod data works fine but actual data: two options: http request from backend OR derive from cinema.showings
 -- http is more realistic and practical and separation of psuedo mutable vs immutable would be good
 -- derived is a blanket fix but it would be good enough for now (issue is seems to not be easy)
+-- derived seems unreasonable.
 
+loadRoute : Route -> Cmd Msg
+loadRoute route =
+    case route of
+        Showing id ->
+            fetchAvailability id
 
-initShowing : List Showing -> Int -> Route -- maybe fetch is needed after all. cant really grab the showing list before it exists. kind of circular? but not really?
-initShowing i =
-    let
-        showing = U.findById i 
+        _ ->
+            Cmd.none
 
-    in
-    Showing { showing_id = i, unavailable = Set.empty, selected = Set.empty } --dont make empty
+fetchAvailability : Int -> Cmd Msg
+fetchAvailability id =
+    Http.get
+        { url = "/availability/" ++ String.fromInt id
+        , expect = Http.expectJson GotAvailability D.unavailableDecoder
+        }
 
 -- MODEL
 
@@ -76,16 +84,28 @@ type alias Model =
     , route : Route
     , localDate : Date
     , cinema : Remote Cinema
-    , availability : Maybe Availability
+    , availability : Remote Availability
     }
 
 
 init : () -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ url key =
-    ( { key = key, route = toRoute url, localDate = { year = 2026, month = 1, day = 1 }, cinema = Loading, availability = Nothing }
+    let
+        route =
+            toRoute url
+    in
+    ( { key = key
+    , route = toRoute url
+    , localDate = { year = 2026, month = 1, day = 1 }
+    , cinema = Loading
+    , availability = Loading }
       --time: 1/1/26 00:00
-    , fetchCinema
+    , Cmd.batch [fetchCinema, loadRoute route]
     )
+
+
+
+
 
 
 fetchCinema : Cmd Msg
@@ -94,6 +114,15 @@ fetchCinema =
         { url = "/all"
         , expect = Http.expectJson GotCinema D.cinemaDecoder
         }
+
+
+parseUnavailability : Unavailability -> Availability
+parseUnavailability unavail =
+    {
+        showing_id = unavail.showing_id
+        ,unavailable = (Set.fromList unavail.unavailable)
+        , selected = Set.empty
+    }
 
 
 
@@ -105,7 +134,7 @@ type Msg
     | UrlChanged Url.Url
     | GotCinema (Result Http.Error Cinema)
     | Refetch
-    | LoadAvailability Availability
+    | GotAvailability (Result Http.Error Unavailability)
 
 
 
@@ -124,7 +153,11 @@ update msg model =
                     ( model, Nav.load href )
 
         UrlChanged url ->
-            ( { model | route = toRoute url }, Cmd.none )
+            let
+                route =
+                    toRoute url
+            in
+            ( { model | route = route, availability = Loading }, loadRoute route )
 
         GotCinema (Ok cinema) ->
             ( { model | cinema = Success cinema }, Cmd.none )
@@ -134,9 +167,12 @@ update msg model =
 
         Refetch ->
             ( { model | cinema = Loading }, fetchCinema )
+                
+        GotAvailability (Ok unavailability) ->
+            ( { model | availability = Success (parseUnavailability unavailability) }, Cmd.none )
 
-        LoadAvailability avail ->
-            ( { model | availability = Just avail }, Cmd.none )
+        GotAvailability (Err err) ->
+            ( { model | availability = Failure err }, Cmd.none )
 
 
 view : Model -> Browser.Document Msg
@@ -151,15 +187,14 @@ view model =
                 text (U.httpErrorToString err)
 
             Success cinema ->
-                viewSite model.route model cinema
+                viewSite model.route model cinema model.availability
 
-        --<- a little messy? could do switch case here
         ]
     }
 
 
-viewSite : Route -> Model -> Cinema -> Html Msg
-viewSite route model cinema =
+viewSite : Route -> Model -> Cinema -> Remote Availability -> Html Msg
+viewSite route model cinema remoteAvail =
     case route of
         Home ->
             div [ Attr.class "movies" ]
@@ -169,16 +204,24 @@ viewSite route model cinema =
                 , button [ Html.Events.onClick Refetch ] [ text "Reload" ]
                 ]
 
-        Showing avail ->
+        Showing id ->
             case
                 cinema.showings
-                    |> U.findById avail.showing_id
+                    |> U.findById id
             of
                 Nothing ->
                     h1 [] [ text "this page should not exist." ]
 
                 Just showing ->
-                    viewShowing showing cinema avail
+                    case remoteAvail of
+                        Loading ->
+                            text "loading"
+                        
+                        Failure err ->
+                            text (U.httpErrorToString err)
+
+                        Success avail ->
+                            viewShowing showing cinema avail
 
         Unknown ->
             h1 [] [ text "this page should not exist. href is WRONG." ]
@@ -260,10 +303,10 @@ viewSeat : Availability -> Seat -> Html msg
 viewSeat avail seat =
     let
         isSelected =
-            Set.member (tupleSeat seat) (Set.fromList (List.map tupleSeat (Set.toList avail.selected)))
+            Set.member (tupleSeat seat) avail.selected
 
         isUnavailable =
-            Set.member (tupleSeat seat) (Set.fromList (List.map tupleSeat (Set.toList avail.unavailable)))
+            Set.member (tupleSeat seat) avail.unavailable
     in
     if isSelected then
         button [ Attr.class "reserved-seat" ] (viewSeatKind seat)
@@ -274,9 +317,9 @@ viewSeat avail seat =
     else
         button [ Attr.class "free-seat" ] (viewSeatKind seat)
 
-tupleSeat : Seat -> ( Char, Int )
+tupleSeat : Seat -> SeatId
 tupleSeat seat =
-    ( seat.row, seat.column )
+    mSeatId seat.column seat.row
 
 --SLIGHTLY more reasonable. if viewSeat fails, now at least NoSeat is shown as not having a seat number. still bad!
 viewSeatKind : Seat -> List (Html msg)

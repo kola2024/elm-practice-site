@@ -24,6 +24,8 @@ major things:
 CLEAN UP NEEDED
 need a serious think about how avail is stored. can definetely rip layout and combine a few things into showing
 
+WHAT IF: avail req arrives on new page? match id vs http id
+
 css:
     layout visual needs to shrink instead of wrap
     SVG for seat instead of buttons maybe?
@@ -37,6 +39,7 @@ final things:
     site just does a one time ask for all data right now.
     frontend/src is exposed. this isnt really an issue but probably remove for final unless dont care.
     remove times that have already gone by in website (?)
+    hardcoded timezone
     think about json editor/db  
 
 MISSING FROM TYPES: REPRESENTATION OF seat state

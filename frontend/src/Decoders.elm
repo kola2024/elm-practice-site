@@ -1,6 +1,7 @@
 module Decoders exposing (..)
 
 import Json.Decode as D
+import Set exposing (Set)
 import Time
 import Types exposing (..)
 
@@ -27,6 +28,7 @@ screenDecoder =
         (D.field "id" D.int)
         (D.field "layout" layoutDecoder)
 
+
 layoutDecoder : D.Decoder (List Row)
 layoutDecoder =
     D.string |> D.andThen (\s -> D.succeed (parseLayout s))
@@ -44,9 +46,11 @@ parseLayout data =
     in
     List.map2 makeRow i (charsFromData data)
 
+
 charsFromData : String -> List (List Char)
 charsFromData data =
     List.map String.toList (String.split "/" data)
+
 
 makeRow : Char -> List Char -> Row
 makeRow id l =
@@ -80,8 +84,6 @@ makeSeat row col kindChar =
     }
 
 
-
-
 movieDecoder : D.Decoder Movie
 movieDecoder =
     D.map8 Movie
@@ -101,3 +103,22 @@ cinemaDecoder =
         (D.field "showings" (D.list showingDecoder))
         (D.field "screens" (D.list screenDecoder))
         (D.field "movies" (D.list movieDecoder))
+
+
+
+
+
+
+unavailableDecoder : D.Decoder Unavailability
+unavailableDecoder =
+    D.map2 Unavailability
+        (D.field "showing_id" D.int)
+        (D.field "unavailable" (D.list seatDecoder))
+
+
+
+seatDecoder : D.Decoder SeatId
+seatDecoder =
+    D.map2 mSeatId
+        (D.field "column" D.int)
+        (D.field "row" D.string |> D.andThen (\s -> D.succeed (Maybe.withDefault ' ' (List.head (String.toList s)))))

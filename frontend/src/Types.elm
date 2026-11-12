@@ -1,8 +1,8 @@
 module Types exposing (..)
 
 import Http
-import Time
 import Set exposing (Set)
+import Time
 
 
 type alias Cinema =
@@ -57,11 +57,11 @@ type SeatType
     | RegularSeat
     | NoSeat
 
+
 type alias Availability =
     { showing_id : Int
-    , unavailable: Set Seat
-    , selected: Set Seat
-
+    , unavailable : Set SeatId
+    , selected : Set SeatId
     }
 
 
@@ -76,6 +76,22 @@ type alias Time =
     { hour : Int
     , minute : Int
     }
+
+
+type alias Unavailability =
+    { showing_id : Int
+    , unavailable : List SeatId
+    }
+
+
+type alias SeatId =
+    ( Int
+    , Char
+    )
+
+mSeatId : Int -> Char -> SeatId
+mSeatId i c =
+    (i, c)
 
 
 
