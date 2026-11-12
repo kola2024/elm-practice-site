@@ -13,6 +13,7 @@ import Types exposing (..)
 import Url exposing (Protocol(..))
 import Url.Parser as Parser exposing ((</>))
 import Utils as U
+import Set
 
 
 
@@ -48,10 +49,22 @@ routeParser =
         , Parser.map Showing (Parser.s "showing" </> Parser.int)
         ]
 
+loadRouteData : Route -> Msg
+loadRouteData route =
+    case route of 
+        Home ->
+            Sub.none
+        Showing i ->
+            LoadAvailability { showing_id = i, unavailable = Set.empty, selected = Set.empty}
+        Unknown ->
+            Cmd.none
+
 
 toRoute : Url.Url -> Route
 toRoute url =
     Maybe.withDefault Unknown (Parser.parse routeParser url)
+
+
 
 
 
@@ -63,12 +76,13 @@ type alias Model =
     , route : Route
     , localDate : Date
     , cinema : Remote Cinema
+    , availability : Maybe Availability
     }
 
 
 init : () -> Url.Url -> Nav.Key -> ( Model, Cmd Msg )
 init _ url key =
-    ( { key = key, route = toRoute url, localDate = { year = 2026, month = 1, day = 1 }, cinema = Loading }
+    ( { key = key, route = toRoute url, localDate = { year = 2026, month = 1, day = 1 }, cinema = Loading, availability = Nothing }
       --time: 1/1/26 00:00
     , fetchCinema
     )
@@ -91,7 +105,7 @@ type Msg
     | UrlChanged Url.Url
     | GotCinema (Result Http.Error Cinema)
     | Refetch
-
+    | LoadAvailability Availability
 
 
 -- | SeatSelected Availability Seat
@@ -109,7 +123,7 @@ update msg model =
                     ( model, Nav.load href )
 
         UrlChanged url ->
-            ( { model | route = toRoute url }, Cmd.none )
+            ( { model | route = toRoute url }, loadRouteData (toRoute url) )
 
         GotCinema (Ok cinema) ->
             ( { model | cinema = Success cinema }, Cmd.none )
@@ -119,6 +133,9 @@ update msg model =
 
         Refetch ->
             ( { model | cinema = Loading }, fetchCinema )
+
+        LoadAvailability avail ->
+            ( { model | availability = Just avail }, Cmd.none )
 
 
 view : Model -> Browser.Document Msg

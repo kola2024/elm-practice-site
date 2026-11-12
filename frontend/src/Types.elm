@@ -2,6 +2,7 @@ module Types exposing (..)
 
 import Http
 import Time
+import Set exposing (Set)
 
 
 type alias Cinema =
@@ -56,11 +57,12 @@ type SeatType
     | RegularSeat
     | NoSeat
 
+type alias Availability =
+    { showing_id : Int
+    , unavailable: Set Seat
+    , selected: Set Seat
 
-type SeatAvail
-    = Reserved
-    | Free
-    | Unavailable
+    }
 
 
 type alias Date =
