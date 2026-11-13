@@ -11,7 +11,7 @@ import Http
 import Set
 import Time
 import Types exposing (..)
-import Url exposing (Protocol(..), Url)
+import Url exposing (Protocol(..))
 import Url.Parser as Parser exposing ((</>))
 import Utils as U
 

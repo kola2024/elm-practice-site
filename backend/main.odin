@@ -1,12 +1,12 @@
 package main
 
-import "core:strconv"
 import "core:encoding/json"
 import "core:fmt"
 import "core:net"
 import "core:os"
 import "core:path/filepath"
 import "core:path/slashpath"
+import "core:strconv"
 import "core:strings"
 import "core:time"
 import http "odin-http"
@@ -21,25 +21,25 @@ in env: FORNTEND_ROOT
 PORT :: 3001
 //this is all read only data, and seat availability needs to be done on the fly instead (array matching layout data len)
 Cinema :: struct {
-    next_id: Next_Id,
-    showings: [dynamic]Showing,
+	next_id:  Next_Id,
+	showings: [dynamic]Showing,
 	screens:  [dynamic]Screen,
 	movies:   [dynamic]Movie,
 }
 Next_Id :: struct {
-    screen: int,
-    movie: int,
-    showing: int,
+	screen:  int,
+	movie:   int,
+	showing: int,
 }
 Showing :: struct {
-    id: int,
-    screen_id: int,
-    movie_id: int,
-	time:     i64,
-	flag:    string, //3d, blind friendly, etc
+	id:        int,
+	screen_id: int,
+	movie_id:  int,
+	time:      i64,
+	flag:      string, //3d, blind friendly, etc
 }
 Screen :: struct {
-	id: int,
+	id:     int,
 	layout: string,
 }
 
@@ -57,11 +57,14 @@ Movie :: struct {
 //--
 
 TempAvailability :: struct {
-	showing_id: int,
-	unavailable: [dynamic]SeatId
+	showing_id:  int,
+	unavailable: [dynamic]SeatId,
 }
 
-SeatId :: struct {row: rune, column: int}
+SeatId :: struct {
+	row:    rune,
+	column: int,
+}
 
 cinema: Cinema
 
@@ -131,36 +134,35 @@ get_avail :: proc(req: ^http.Request, res: ^http.Response) {
 make_avail :: proc(showing: Showing) -> TempAvailability {
 	for screen in cinema.screens {
 		if screen.id == showing.screen_id {
-			a := TempAvailability{
-				showing_id = showing.id,
-				unavailable = make([dynamic]SeatId, context.temp_allocator)
+			a := TempAvailability {
+				showing_id  = showing.id,
+				unavailable = make([dynamic]SeatId, context.temp_allocator),
 			}
-			row_len : int
+			//calc len of row
+			row_len: int
 			for char, idx in screen.layout {
 				if char == '/' {
-					row_len = idx
+					row_len = idx+1
 					break
 				}
 			}
-			fmt.print(row_len, screen.layout)
-			for char, _idx in screen.layout {
-				row_idx := (_idx / row_len)
-				row := rune(row_idx + 65)
-				idx := _idx + row_idx
-				b : bool
-				if char != '|'  {
-					append(&a.unavailable, {row = row, column = idx % row_len})
-					b = true
+			//rest
+			current_row: int = 1
+			for char, idx in screen.layout {
+				if char == '/' {
+					current_row += 1
+					continue
 				}
-				fmt.println(char, row, idx % row_len, b)
-				// if char == '/' {
-				// 	fmt.print("/ detected. wrog logic")
-				// 	os.exit(1)
-				// }
+
+				col_idx := idx - (row_len * (current_row-1))+1
+				if char != '|' && char != 'W' {
+					append(&a.unavailable, {row = rune(current_row + 64), column = col_idx})
+				}
 
 			}
 			return a
 		}
+
 	}
 	return TempAvailability{}
 }
@@ -168,7 +170,7 @@ make_avail :: proc(showing: Showing) -> TempAvailability {
 is_inside :: proc(root, path: string) -> bool {
 	if len(path) <= len(root) || !strings.has_prefix(path, root) do return false
 	i := path[len(root)]
-	return i == '/' || i == '\\' 
+	return i == '/' || i == '\\'
 }
 
 is_file :: proc(path: string) -> bool {
@@ -222,8 +224,6 @@ serve_files :: proc(req: ^http.Request, res: ^http.Response) {
 }
 
 
-log1 :: proc (args: ..any, sep := " ") {
+log1 :: proc(args: ..any, sep := " ") {
 	fmt.println(args, sep)
 }
-
-
