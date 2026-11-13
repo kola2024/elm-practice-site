@@ -11,10 +11,10 @@ import Http
 import Set
 import Time
 import Types exposing (..)
-import Url exposing (Protocol(..))
+import Url exposing (Protocol(..), Url)
 import Url.Parser as Parser exposing ((</>))
 import Utils as U
-import Url exposing (Url)
+
 
 
 -- MAIN
@@ -54,11 +54,14 @@ toRoute : Url.Url -> Route
 toRoute url =
     Maybe.withDefault Unknown (Parser.parse routeParser url)
 
+
+
 --some initial data must be passed to the model (rn just a Maybe Availability for the one page that needs data but can do union later)
 -- zerod data works fine but actual data: two options: http request from backend OR derive from cinema.showings
 -- http is more realistic and practical and separation of psuedo mutable vs immutable would be good
 -- derived is a blanket fix but it would be good enough for now (issue is seems to not be easy)
 -- derived seems unreasonable.
+
 
 loadRoute : Route -> Cmd Msg
 loadRoute route =
@@ -69,12 +72,15 @@ loadRoute route =
         _ ->
             Cmd.none
 
+
 fetchAvailability : Int -> Cmd Msg
 fetchAvailability id =
     Http.get
         { url = "/availability/" ++ String.fromInt id
         , expect = Http.expectJson GotAvailability D.unavailableDecoder
         }
+
+
 
 -- MODEL
 
@@ -95,17 +101,14 @@ init _ url key =
             toRoute url
     in
     ( { key = key
-    , route = toRoute url
-    , localDate = { year = 2026, month = 1, day = 1 }
-    , cinema = Loading
-    , availability = Loading }
+      , route = toRoute url
+      , localDate = { year = 2026, month = 1, day = 1 }
+      , cinema = Loading
+      , availability = Loading
+      }
       --time: 1/1/26 00:00
-    , Cmd.batch [fetchCinema, loadRoute route]
+    , Cmd.batch [ fetchCinema, loadRoute route ]
     )
-
-
-
-
 
 
 fetchCinema : Cmd Msg
@@ -118,10 +121,9 @@ fetchCinema =
 
 parseUnavailability : Unavailability -> Availability
 parseUnavailability unavail =
-    {
-        showing_id = unavail.showing_id
-        ,unavailable = (Set.fromList unavail.unavailable)
-        , selected = Set.empty
+    { showing_id = unavail.showing_id
+    , unavailable = Set.fromList unavail.unavailable
+    , selected = Set.empty
     }
 
 
@@ -167,7 +169,7 @@ update msg model =
 
         Refetch ->
             ( { model | cinema = Loading }, fetchCinema )
-                
+
         GotAvailability (Ok unavailability) ->
             ( { model | availability = Success (parseUnavailability unavailability) }, Cmd.none )
 
@@ -188,7 +190,6 @@ view model =
 
             Success cinema ->
                 viewSite model.route model cinema model.availability
-
         ]
     }
 
@@ -216,7 +217,7 @@ viewSite route model cinema remoteAvail =
                     case remoteAvail of
                         Loading ->
                             text "loading"
-                        
+
                         Failure err ->
                             text (U.httpErrorToString err)
 
@@ -317,11 +318,16 @@ viewSeat avail seat =
     else
         button [ Attr.class "free-seat" ] (viewSeatKind seat)
 
+
 tupleSeat : Seat -> SeatId
 tupleSeat seat =
     mSeatId seat.column seat.row
 
+
+
 --SLIGHTLY more reasonable. if viewSeat fails, now at least NoSeat is shown as not having a seat number. still bad!
+
+
 viewSeatKind : Seat -> List (Html msg)
 viewSeatKind seat =
     case seat.kind of
@@ -333,7 +339,6 @@ viewSeatKind seat =
 
         NoSeat ->
             []
-
 
 
 {-| css plan:

@@ -1,5 +1,6 @@
 package main
 
+import "core:strconv"
 import "core:encoding/json"
 import "core:fmt"
 import "core:net"
@@ -53,6 +54,15 @@ Movie :: struct {
 	trailer_link: string,
 }
 
+//--
+
+TempAvailability :: struct {
+	showing_id: int,
+	unavailable: [dynamic]SeatId
+}
+
+SeatId :: struct {row: rune, column: int}
+
 cinema: Cinema
 
 CINEMA_JSON_DIR :: "../cinema.json"
@@ -74,6 +84,7 @@ main :: proc() {
 	defer http.router_destroy(&router)
 
 	http.route_get(&router, "/all", http.handler(get_all)) //all
+	http.route_get(&router, "/availability/(%d+)", http.handler(get_avail)) //all
 
 
 	//other requests serve files from the current folder , for now unnecessary
@@ -97,6 +108,61 @@ get_all :: proc(req: ^http.Request, res: ^http.Response) {
 	if err != nil {fmt.eprintln("json marshal err:", err)
 		http.respond(res, http.Status.Internal_Server_Error)
 	} else do return
+}
+
+get_avail :: proc(req: ^http.Request, res: ^http.Response) {
+	id, ok := strconv.parse_int(req.url_params[0])
+	if !ok {
+		http.respond(res, http.Status.Bad_Request)
+		return
+	}
+	for showing in cinema.showings {
+		if showing.id == id {
+			a := make_avail(showing)
+			err := http.respond_json(res, a)
+			if err != nil do fmt.eprintln("json merr:", err)
+			return
+		}
+	}
+	http.respond(res, http.Status.Not_Found)
+	return
+}
+
+make_avail :: proc(showing: Showing) -> TempAvailability {
+	for screen in cinema.screens {
+		if screen.id == showing.screen_id {
+			a := TempAvailability{
+				showing_id = showing.id,
+				unavailable = make([dynamic]SeatId, context.temp_allocator)
+			}
+			row_len : int
+			for char, idx in screen.layout {
+				if char == '/' {
+					row_len = idx
+					break
+				}
+			}
+			fmt.print(row_len, screen.layout)
+			for char, _idx in screen.layout {
+				row_idx := (_idx / row_len)
+				row := rune(row_idx + 65)
+				idx := _idx + row_idx
+				b : bool
+				if char != '|'  {
+					append(&a.unavailable, {row = row, column = idx % row_len})
+					b = true
+				}
+				fmt.println(char, row, idx % row_len, b)
+				// if char == '/' {
+				// 	fmt.print("/ detected. wrog logic")
+				// 	os.exit(1)
+				// }
+
+			}
+			return a
+		}
+	}
+	return TempAvailability{}
 }
 
 is_inside :: proc(root, path: string) -> bool {

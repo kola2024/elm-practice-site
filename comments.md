@@ -25,6 +25,7 @@ CLEAN UP NEEDED
 need a serious think about how avail is stored. can definetely rip layout and combine a few things into showing
 
 WHAT IF: avail req arrives on new page? match id vs http id
+fix off by one error in backend -> frontend
 
 css:
     layout visual needs to shrink instead of wrap

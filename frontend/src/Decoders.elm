@@ -1,7 +1,6 @@
 module Decoders exposing (..)
 
 import Json.Decode as D
-import Set exposing (Set)
 import Time
 import Types exposing (..)
 
@@ -105,16 +104,11 @@ cinemaDecoder =
         (D.field "movies" (D.list movieDecoder))
 
 
-
-
-
-
 unavailableDecoder : D.Decoder Unavailability
 unavailableDecoder =
     D.map2 Unavailability
         (D.field "showing_id" D.int)
         (D.field "unavailable" (D.list seatDecoder))
-
 
 
 seatDecoder : D.Decoder SeatId
