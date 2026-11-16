@@ -8,7 +8,6 @@ import Html exposing (..)
 import Html.Attributes as Attr exposing (selected)
 import Html.Events
 import Http
-import Json.Decode exposing (bool)
 import Set exposing (Set)
 import Time
 import Types exposing (..)
@@ -60,8 +59,6 @@ toRoute url =
 --some initial data must be passed to the model (rn just a Maybe Availability for the one page that needs data but can do union later)
 -- zerod data works fine but actual data: two options: http request from backend OR derive from cinema.showings
 -- http is more realistic and practical and separation of psuedo mutable vs immutable would be good
--- derived is a blanket fix but it would be good enough for now (issue is seems to not be easy)
--- derived seems unreasonable.
 
 
 loadRoute : Route -> Cmd Msg
@@ -341,7 +338,7 @@ viewShowing showing cinema avail =
             , p [] [ text movie.description ]
             ]
         , div [ Attr.class "seats-confirmation" ]
-            [ p [] [ text "X tickets: X adult and X child. Seats XY, XY, and XY." ]
+            [ p [] [ text ((String.fromInt (Set.size avail.selected)) ++ " tickets. Seats: " ++ (String.join ", " (List.map ( \(a, b) -> (String.fromInt a) ++ (String.fromChar b)) (Set.toList avail.selected)))) ]
             , button [] [ text "Confirm" ]
             ]
 

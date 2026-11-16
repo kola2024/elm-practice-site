@@ -1,5 +1,7 @@
 package main
 
+import "core:math/rand"
+import "core:math"
 import "core:encoding/json"
 import "core:fmt"
 import "core:net"
@@ -157,7 +159,10 @@ make_avail :: proc(showing: Showing) -> TempAvailability {
 				col_idx := idx - (row_len * (current_row-1))+1
 				if char != '|' && char != 'W' {
 					append(&a.unavailable, {row = rune(current_row + 64), column = col_idx})
+				} else if rand.int_range(0, 10) > 8 {
+					append(&a.unavailable, {row = rune(current_row + 64), column = col_idx})
 				}
+
 
 			}
 			return a
