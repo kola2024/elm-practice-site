@@ -1,4 +1,5 @@
 //@PROD - check these before making site public in any capacity
+--fallback - bas design decision. i need to reserach a better solution here
 
 1767261600 - 10:00
 1767263400 - 10:30
@@ -14,18 +15,19 @@ tomrrow
 1767382200 - 19:30
 
 
-minor things:
+things i probably wont do:
 suppose it makes sense to add capability (eg. can do 3d)into layout/screen. but i dont really want to do that lol
 but honestly the above wouldnt be too bad ^ as it can only be checked in json verifier
 
 major things:
     if necessary, can put views into own files, separated by page.
 
-CLEAN UP NEEDED
-need a serious think about how avail is stored. can definetely rip layout and combine a few things into showing
 
 WHAT IF: avail req arrives on new page? match id vs http id
-fix off by one error in backend -> frontend
+showings by flag is sorted wrong (3d -> unnamed rather than un -> 3d)
+i forgot the purpose of the refetch button - may be a relic from og testing
+
+constructors: in Types or in Main? maybe depending on how often used
 
 css:
     layout visual needs to shrink instead of wrap
@@ -34,6 +36,7 @@ css:
         center title
         dont shrink seats on wide or fix this somehow
         center confirmation
+    feels weird when not zoomed in on desktop ratio. mobile is fine. guess its ok since its a mobile first? i wonder if can set default zxoom
 
 
 final things:
@@ -41,19 +44,7 @@ final things:
     frontend/src is exposed. this isnt really an issue but probably remove for final unless dont care.
     remove times that have already gone by in website (?)
     hardcoded timezone
-    think about json editor/db  
-
-MISSING FROM TYPES: REPRESENTATION OF seat state
-
-personal notes:
-30/10: implemented filtering showings by date and flag. originally frustrating as code quality was poor. now very happy with it and even moduled code a little in a way i like
-
-
-
-
-
-
-
+    think about json editor
 
 future:
 storing time as posix is ok.. but i think Y, M, D, H, M would be better? especially for a small project like this. maybe not?

@@ -1,3 +1,9 @@
+/* @media (min-width: 1200px) {
+body {
+    zoom: 150%;
+}
+} */
+
 .movie-cards {
     max-width: 750px;
     /* display: flex; */

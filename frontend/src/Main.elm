@@ -5,10 +5,11 @@ import Browser.Navigation as Nav
 import Calender as C
 import Decoders as D
 import Html exposing (..)
-import Html.Attributes as Attr
+import Html.Attributes as Attr exposing (selected)
 import Html.Events
 import Http
-import Set
+import Json.Decode exposing (bool)
+import Set exposing (Set)
 import Time
 import Types exposing (..)
 import Url exposing (Protocol(..))
@@ -137,6 +138,7 @@ type Msg
     | GotCinema (Result Http.Error Cinema)
     | Refetch
     | GotAvailability (Result Http.Error Unavailability)
+    | SeatSelected Seat Availability
 
 
 
@@ -175,6 +177,76 @@ update msg model =
 
         GotAvailability (Err err) ->
             ( { model | availability = Failure err }, Cmd.none )
+
+        SeatSelected seat avail ->
+            case model.cinema of
+                Success cinema ->
+                    let
+                        emptyShowing : Showing
+                        emptyShowing =
+                            { id = 0, screen_id = 0, movie_id = 0, posix = Time.millisToPosix 0, flag = "" }
+
+                        emptyScreen : Screen
+                        emptyScreen =
+                            { id = 0, layout = [] }
+
+                        screenId =
+                            (Maybe.withDefault emptyShowing (U.findById avail.showing_id cinema.showings)).screen_id
+
+                        screen =
+                            Maybe.withDefault emptyScreen (U.findById screenId cinema.screens)
+                    in
+                    ( { model | availability = Success (updateReservedSeat seat screen.layout avail) }, Cmd.none )
+
+                _ ->
+                    ( model, Cmd.none )
+
+
+
+-- returns an availability with only the selected seat inserted or removed from the selected set
+--
+-- checks layout if seat exists X
+-- checks seatkind for noSeat X
+-- checks unavail if seat is available to reserve X
+-- finally checks selected to see if selected (removes or adds to set) X X
+
+
+updateReservedSeat : Seat -> List Row -> Availability -> Availability
+updateReservedSeat seat layout avail =
+    let
+        inLayout : Bool
+        inLayout =
+            List.any (\row -> List.member seat row.seats) layout
+
+        seatId =
+            tupleSeat seat
+
+        inUnavail : Bool
+        inUnavail =
+            List.member seatId (Set.toList avail.unavailable)
+    in
+    if not inLayout || seat.kind == NoSeat || inUnavail then
+        avail
+
+    else
+        { showing_id = avail.showing_id
+        , unavailable = avail.unavailable
+        , selected = updateSelected avail.selected seatId
+        }
+
+
+
+-- check seat is in set
+-- if not: add, else remove
+
+
+updateSelected : Set SeatId -> SeatId -> Set SeatId
+updateSelected selected seatId =
+    if Set.member seatId selected then
+        Set.remove seatId selected
+
+    else
+        Set.insert seatId selected
 
 
 view : Model -> Browser.Document Msg
@@ -300,7 +372,7 @@ viewRow avail row =
         )
 
 
-viewSeat : Availability -> Seat -> Html msg
+viewSeat : Availability -> Seat -> Html Msg
 viewSeat avail seat =
     let
         isSelected =
@@ -310,13 +382,13 @@ viewSeat avail seat =
             Set.member (tupleSeat seat) avail.unavailable
     in
     if isSelected then
-        button [ Attr.class "reserved-seat" ] (viewSeatKind seat)
+        button [ Attr.class "reserved-seat", Html.Events.onClick (SeatSelected seat avail) ] (viewSeatKind seat)
 
     else if isUnavailable then
         button [ Attr.class "unavailable-seat" ] (viewSeatKind seat)
 
     else
-        button [ Attr.class "free-seat" ] (viewSeatKind seat)
+        button [ Attr.class "free-seat", Html.Events.onClick (SeatSelected seat avail) ] (viewSeatKind seat)
 
 
 tupleSeat : Seat -> SeatId
@@ -394,7 +466,7 @@ viewDay showings today date =
                 )
             ]
         , div [ Attr.class "flag-showings" ]
-            (List.map (viewFlag dayShowings) (U.unique (List.map .flag dayShowings)))
+            (List.map (viewFlag dayShowings) (List.sort (U.unique (List.map .flag dayShowings))))
         ]
 
 
