@@ -39,6 +39,7 @@ main =
 type Route
     = Home
     | Showing Int
+    | Payment
     | Unknown
 
 
@@ -47,6 +48,7 @@ routeParser =
     Parser.oneOf
         [ Parser.map Home Parser.top
         , Parser.map Showing (Parser.s "showing" </> Parser.int)
+        , Parser.map Payment (Parser.s "payment")
         ]
 
 
@@ -158,7 +160,7 @@ update msg model =
                 route =
                     toRoute url
             in
-            ( { model | route = route, availability = Loading }, loadRoute route )
+            ( { model | route = route }, loadRoute route )
 
         GotCinema (Ok cinema) ->
             ( { model | cinema = Success cinema }, Cmd.none )
@@ -293,6 +295,20 @@ viewSite route model cinema remoteAvail =
                         Success avail ->
                             viewShowing showing cinema avail
 
+        Payment ->
+            case remoteAvail of
+                Success avail ->
+                    div []
+                        [ h1 [] [ text "under construction [gif of construction]" ]
+                        , p [] [ text (String.fromInt (Set.size avail.selected) ++ " tickets. Seats: " ++ String.join ", " (List.map (\( a, b ) -> String.fromInt a ++ String.fromChar b) (Set.toList avail.selected))) ]
+                        ]
+
+                Failure err ->
+                    h1 [] [ text "fail"]
+
+                Loading ->
+                    h1 [] [ text "loading "]
+
         Unknown ->
             h1 [] [ text "this page should not exist. href is WRONG." ]
 
@@ -338,8 +354,8 @@ viewShowing showing cinema avail =
             , p [] [ text movie.description ]
             ]
         , div [ Attr.class "seats-confirmation" ]
-            [ p [] [ text ((String.fromInt (Set.size avail.selected)) ++ " tickets. Seats: " ++ (String.join ", " (List.map ( \(a, b) -> (String.fromInt a) ++ (String.fromChar b)) (Set.toList avail.selected)))) ]
-            , button [] [ text "Confirm" ]
+            [ p [] [ text (String.fromInt (Set.size avail.selected) ++ " tickets. Seats: " ++ String.join ", " (List.map (\( a, b ) -> String.fromInt a ++ String.fromChar b) (Set.toList avail.selected))) ]
+            , a [ Attr.href "../payment/" ] [ text "Confirm" ]
             ]
 
         --, viewLayout details.availability.data
