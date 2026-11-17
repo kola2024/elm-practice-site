@@ -15,6 +15,15 @@ tomrrow
 1767382200 - 19:30
 
 
+notes for payment:
+    send request to backend, when accepted display confirmation otherwise load (easy) ALSO importantly verify that seats are ok and payment is correct price, send back the actual price via http
+
+    where should prices and ticket data be sent from? assume request for now (or just send with cinema json)
+
+
+
+
+
 things i probably wont do:
 suppose it makes sense to add capability (eg. can do 3d)into layout/screen. but i dont really want to do that lol
 but honestly the above wouldnt be too bad ^ as it can only be checked in json verifier
@@ -24,8 +33,9 @@ major things:
 
 
 WHAT IF: avail req arrives on new page? match id vs http id
-showings by flag is sorted wrong (3d -> unnamed rather than un -> 3d)
+
 i forgot the purpose of the refetch button - may be a relic from og testing
+there isnt really a need for seats as a set vs as a list.. really
 
 constructors: in Types or in Main? maybe depending on how often used
 
@@ -48,3 +58,15 @@ final things:
 
 future:
 storing time as posix is ok.. but i think Y, M, D, H, M would be better? especially for a small project like this. maybe not?
+
+
+
+
+
+
+
+
+old things:
+
+    showings by flag is sorted wrong (3d -> unnamed rather than un -> 3d) [actuallu, its sorted by time i think, which is a little more tricky]
+        amazingly and conviently, this was fully solved by List.sort
