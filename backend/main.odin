@@ -1,9 +1,10 @@
 package main
 
-import "core:math/rand"
-import "core:math"
+import "core:crypto/_subtle"
 import "core:encoding/json"
 import "core:fmt"
+import "core:math"
+import "core:math/rand"
 import "core:net"
 import "core:os"
 import "core:path/filepath"
@@ -68,9 +69,33 @@ SeatId :: struct {
 	column: int,
 }
 
+PaymentData :: struct {
+	tickets: [dynamic]Ticket
+}
+
+Ticket :: struct {
+	text: string,
+	subtext: string,
+	price: int
+}
+
 cinema: Cinema
 
 CINEMA_JSON_DIR :: "../cinema.json"
+TICKETS_JSON_DIR :: "../tickets.json"
+
+temp_unmarshal_tickets :: proc() { //delete on commit
+	pd : PaymentData
+	append(&pd.tickets, {"t", "ds", 1200})
+	append(&pd.tickets, {"t", "ds", 1200})
+	jsonbytes, merr := json.marshal(pd)
+
+	if merr != nil {
+		//i dont even care.
+	}
+
+	_ = os.write_entire_file_from_bytes(TICKETS_JSON_DIR, jsonbytes)
+}
 
 main :: proc() {
 	json_bytes, rerr := os.read_entire_file_from_path(CINEMA_JSON_DIR, context.temp_allocator)
@@ -89,7 +114,8 @@ main :: proc() {
 	defer http.router_destroy(&router)
 
 	http.route_get(&router, "/all", http.handler(get_all)) //all
-	http.route_get(&router, "/availability/(%d+)", http.handler(get_avail)) //all
+	http.route_get(&router, "/availability/(%d+)", http.handler(get_avail))
+	http.route_get(&router, "/paymentdata", http.handler(get_payment_data))
 
 
 	//other requests serve files from the current folder , for now unnecessary
@@ -144,7 +170,7 @@ make_avail :: proc(showing: Showing) -> TempAvailability {
 			row_len: int
 			for char, idx in screen.layout {
 				if char == '/' {
-					row_len = idx+1
+					row_len = idx + 1
 					break
 				}
 			}
@@ -156,7 +182,7 @@ make_avail :: proc(showing: Showing) -> TempAvailability {
 					continue
 				}
 
-				col_idx := idx - (row_len * (current_row-1))+1
+				col_idx := idx - (row_len * (current_row - 1)) + 1
 				if char != '|' && char != 'W' {
 					append(&a.unavailable, {row = rune(current_row + 64), column = col_idx})
 				} else if rand.int_range(0, 10) > 8 {
@@ -171,6 +197,22 @@ make_avail :: proc(showing: Showing) -> TempAvailability {
 	}
 	return TempAvailability{}
 }
+
+get_payment_data :: proc(req: ^http.Request, res: ^http.Response) {
+	filebytes, rerr := os.read_entire_file_from_path(TICKETS_JSON_DIR, context.temp_allocator)
+	if rerr != nil {
+		http.respond(res, http.Status.Internal_Server_Error)
+		return
+	}
+	payment_data : PaymentData
+	if err := json.unmarshal(filebytes, &payment_data) ; err != nil {
+		http.respond(res, http.Status.Internal_Server_Error)
+		return
+	}
+	err := http.respond_json(res, payment_data)
+	if err != nil do fmt.eprintln("json merr:", err)
+}
+
 
 is_inside :: proc(root, path: string) -> bool {
 	if len(path) <= len(root) || !strings.has_prefix(path, root) do return false
