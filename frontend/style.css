@@ -213,7 +213,7 @@ a.button {
 
 .payment-main {
     display: grid;
-    grid-template-columns: 300px 1fr;
+    grid-template-columns: 100vw;
     grid-template-areas:
         "payment-showing-info"
         "payment-tickets"

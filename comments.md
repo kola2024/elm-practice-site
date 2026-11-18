@@ -1,5 +1,4 @@
 //@PROD - check these before making site public in any capacity
---fallback - bas design decision. i need to reserach a better solution here
 
 1767261600 - 10:00
 1767263400 - 10:30
@@ -22,7 +21,7 @@ notes for payment:
 
 
 
-
+personal note: emojis in comments considered helpful .. use as many as possible
 
 
 

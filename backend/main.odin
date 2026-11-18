@@ -84,19 +84,6 @@ cinema: Cinema
 CINEMA_JSON_DIR :: "../cinema.json"
 TICKETS_JSON_DIR :: "../tickets.json"
 
-temp_unmarshal_tickets :: proc() { //delete on commit
-	pd : PaymentData
-	append(&pd.tickets, {"t", "ds", 1200})
-	append(&pd.tickets, {"t", "ds", 1200})
-	jsonbytes, merr := json.marshal(pd)
-
-	if merr != nil {
-		//i dont even care.
-	}
-
-	_ = os.write_entire_file_from_bytes(TICKETS_JSON_DIR, jsonbytes)
-}
-
 main :: proc() {
 	json_bytes, rerr := os.read_entire_file_from_path(CINEMA_JSON_DIR, context.temp_allocator)
 	if rerr != nil {

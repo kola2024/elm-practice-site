@@ -67,11 +67,13 @@ type alias Availability =
 
 type Userdata
     = Pdata PaymentData
-    | DoNotUsedata ( Int, Int, Int ) --placeholder. no use at all
+    | NoUserdata
 
 
 type alias PaymentData =
     { tickets : List Ticket
+    , selected_tickets : List Ticket
+
     }
 
 

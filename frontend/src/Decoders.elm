@@ -119,8 +119,9 @@ seatDecoder =
 
 paymentDataDecoder : D.Decoder PaymentData
 paymentDataDecoder =
-    D.map PaymentData
+    D.map2 PaymentData
         (D.field "tickets" (D.list ticketDecoder))
+        (D.succeed [])
 
 ticketDecoder : D.Decoder Ticket
 ticketDecoder =

@@ -92,6 +92,22 @@ fetchPaymentData =
         }
 
 
+fetchCinema : Cmd Msg
+fetchCinema =
+    Http.get
+        { url = "/all"
+        , expect = Http.expectJson GotCinema D.cinemaDecoder
+        }
+
+
+parseUnavailability : Unavailability -> Availability
+parseUnavailability unavail =
+    { showing_id = unavail.showing_id
+    , unavailable = Set.fromList unavail.unavailable
+    , selected = Set.empty
+    }
+
+
 
 -- MODEL
 
@@ -124,20 +140,28 @@ init _ url key =
     )
 
 
-fetchCinema : Cmd Msg
-fetchCinema =
-    Http.get
-        { url = "/all"
-        , expect = Http.expectJson GotCinema D.cinemaDecoder
-        }
+
+-- AWFUL GARBAGE
+--so, what these are are fallback/default values with logging. realistrically they cannot be triggered (and log if they do). this is awful design but im not sure the idiomatic way
+-- im leaving them for now. at end can go back and  solve
 
 
-parseUnavailability : Unavailability -> Availability
-parseUnavailability unavail =
-    { showing_id = unavail.showing_id
-    , unavailable = Set.fromList unavail.unavailable
-    , selected = Set.empty
-    }
+prettyEmptyScreen : () -> Screen
+prettyEmptyScreen _ =
+    Debug.log "SCREEN NOT FOUND"
+        { layout = [], id = 0 }
+
+
+prettyEmptyShowing : () -> Showing
+prettyEmptyShowing _ =
+    Debug.log "SHOWING NOT FOUND"
+        { id = 0, screen_id = 0, movie_id = 0, posix = Time.millisToPosix 0, flag = "" }
+
+
+prettyEmptyMovie : () -> Movie
+prettyEmptyMovie _ =
+    Debug.log "MOVIE NOT FOUND"
+        { title = "", minutes = 0, release_year = 0, description = "", age_rating = "", image_link = "", trailer_link = "", id = 0 }
 
 
 
@@ -203,19 +227,11 @@ update msg model =
             case model.cinema of
                 Success cinema ->
                     let
-                        emptyShowing : Showing
-                        emptyShowing =
-                            { id = 0, screen_id = 0, movie_id = 0, posix = Time.millisToPosix 0, flag = "" }
-
-                        emptyScreen : Screen
-                        emptyScreen =
-                            { id = 0, layout = [] }
-
                         screenId =
-                            (Maybe.withDefault emptyShowing (U.findById avail.showing_id cinema.showings)).screen_id
+                            (U.prettyDefaultMaybe prettyEmptyShowing (U.findById avail.showing_id cinema.showings)).screen_id
 
                         screen =
-                            Maybe.withDefault emptyScreen (U.findById screenId cinema.screens)
+                            U.prettyDefaultMaybe prettyEmptyScreen (U.findById screenId cinema.screens)
                     in
                     ( { model | availability = Success (updateReservedSeat seat screen.layout avail) }, Cmd.none )
 
@@ -272,7 +288,7 @@ updateSelected selected seatId =
 
 view : Model -> Browser.Document Msg
 view model =
-    { title = "elm+backend"
+    { title = "elm+backend.. 2"
     , body =
         [ case model.cinema of
             Loading ->
@@ -326,11 +342,7 @@ viewSite route model cinema remoteAvail =
                 Success avail ->
                     case model.userdata of
                         Success userdata ->
-                            div []
-                                [ h1 [] [ text "under construction [gif of construction]" ]
-                                , p [] [ text (String.fromInt (Set.size avail.selected) ++ " tickets. Seats: " ++ String.join ", " (List.map (\( a, b ) -> String.fromInt a ++ String.fromChar b) (Set.toList avail.selected))) ]
-                                , viewPayment avail cinema userdata
-                                ]
+                            viewPayment avail cinema userdata
 
                         Loading ->
                             div [] [ text "payment data loading" ]
@@ -357,20 +369,11 @@ confirm - total with button, leads to payment api pop up
 viewPayment : Availability -> Cinema -> Userdata -> Html Msg
 viewPayment avail cinema userdata =
     let
-        emptyShowing : Showing
-        emptyShowing =
-            { id = 0, screen_id = 0, movie_id = 0, posix = Time.millisToPosix 0, flag = "" }
-
-        emptyMovie : Movie
-        emptyMovie =
-            { title = "", minutes = 0, release_year = 0, description = "", age_rating = "", image_link = "", trailer_link = "", id = 0 }
-
         showing : Showing
         showing =
             case U.findById avail.showing_id cinema.showings of
                 Nothing ->
-                    Debug.log "SHOWING NOT FOUND"
-                        emptyShowing
+                        prettyEmptyShowing()
 
                 Just s ->
                     s
@@ -382,33 +385,32 @@ viewPayment avail cinema userdata =
                     m
 
                 Nothing ->
-                    Debug.log "MOVIE NOT FOUND"
-                        emptyMovie
+                        prettyEmptyMovie()
     in
-    div [ Attr.class "payment-main" ]
-        [ div [ Attr.class "payment-showing-info" ]
-            [ h3 [] [ text (movie.title ++ " at " ++ C.formatDate (C.dateFromPosix Time.utc showing.posix)) ]
-            ]
-        , div [ Attr.class "payment-tickets" ]
-            [ div [] [ text "x/x tickets selected" ]
-            , div [] [ text "buttons" ] --N buttons where N is ticket types
-            , case userdata of
-                Pdata paymentData ->
-                    div [] (List.map viewTicket paymentData.tickets)
+    case userdata of
+        Pdata paymentData ->
+            div [ Attr.class "payment-main" ]
+                [ div [ Attr.class "payment-showing-info" ]
+                    [ h3 [] [ text (movie.title ++ " at " ++ C.formatDate (C.dateFromPosix Time.utc showing.posix)) ]
+                    ]
+                , div [ Attr.class "payment-tickets" ]
+                    [ div [] [ text (String.fromInt (List.length paymentData.selected_tickets) ++ "/" ++ String.fromInt (Set.size avail.selected) ++ " tickets selected") ]
+                    , div [] [ text "buttons" ] --N buttons where N is ticket types
+                    , div [] (List.map viewTicket paymentData.tickets)
+                    ]
+                , div [ Attr.class "payment-confirm" ]
+                    [ div [] [ text "$xx.xx" ]
+                    , button [] [ text "Confirm" ]
+                    ]
+                ]
 
-                _ ->
-                    div [] [ text "fail" ]
-            ]
-        , div [ Attr.class "payment-confirm" ]
-            [ div [] [ text "$xx.xx" ]
-            , button [] [ text "Confirm" ]
-            ]
-        ]
+        _ ->
+            div [] [ text "payment data not present" ]
 
 
 viewTicket : Ticket -> Html msg
 viewTicket ticket =
-    div [ Attr.class "ticket" ]
+    button [ Attr.class "ticket-button" ]
         [ h5 [] [ text ticket.text ]
         , p [] [ text ticket.subtext ]
         , p [] [ text (C.penniesToPricestring ticket.price) ]
@@ -427,20 +429,15 @@ viewShowing showing cinema avail =
                     s
 
                 Nothing ->
-                    Debug.log "SCREEN NOT FOUND"
-                        { layout = [], id = 0 }
+                    prettyEmptyScreen()
 
-        --@fallback
         movie =
             case U.findById showing.movie_id cinema.movies of
                 Just m ->
                     m
 
                 Nothing ->
-                    Debug.log "MOVIE NOT FOUND"
-                        { title = "", minutes = 0, release_year = 0, description = "", age_rating = "", image_link = "", trailer_link = "", id = 0 }
-
-        --@fallback
+                    prettyEmptyMovie()
     in
     div [ Attr.class "seats-main" ]
         [ div [ Attr.class "seats-title" ]

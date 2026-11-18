@@ -1,7 +1,6 @@
 module Utils exposing (..)
 
 import Http
-import Set
 import Types exposing (..)
 import Url exposing (Protocol(..))
 import Html exposing (a)
@@ -24,10 +23,6 @@ httpErrorToString err =
         Http.NetworkError ->
             "network error"
 
-uniqueC : List comparable -> List comparable
-uniqueC list =
-    list |> Set.fromList |> Set.toList
-
 --O(n^2)
 unique : List a -> List a
 unique list =
@@ -40,15 +35,13 @@ findById id items =
         |> List.filter (\item -> item.id == id)
         |> List.head
 
---just named differently for the one type that uses it.
-findByScreenId : Int -> List { a | screen_id : Int } -> Maybe { a | screen_id : Int }
-findByScreenId id items =
-    items
-        |> List.filter (\item -> item.screen_id == id)
-        |> List.head
-
-findBySeat : Int -> List { a | screen_id : Int } -> Maybe { a | screen_id : Int }
-findBySeat id items =
-    items
-        |> List.filter (\item -> item.screen_id == id)
-        |> List.head
+{-exists so Maybe.withDefault can exists with the prettyEmpties 😥 
+needed because otherwise log funcs are evaluated early
+-}
+prettyDefaultMaybe : (() -> a) -> Maybe a -> a
+prettyDefaultMaybe unit maybe =
+    case maybe of
+        Just a ->
+            a
+        Nothing ->
+            unit ()
