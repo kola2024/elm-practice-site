@@ -24,6 +24,8 @@ notes for payment:
 
 
 
+
+
 things i probably wont do:
 suppose it makes sense to add capability (eg. can do 3d)into layout/screen. but i dont really want to do that lol
 but honestly the above wouldnt be too bad ^ as it can only be checked in json verifier
@@ -38,6 +40,8 @@ i forgot the purpose of the refetch button - may be a relic from og testing
 there isnt really a need for seats as a set vs as a list.. really
 
 constructors: in Types or in Main? maybe depending on how often used
+
+look into local / session browser storage (for login?)
 
 css:
     layout visual needs to shrink instead of wrap

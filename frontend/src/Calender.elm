@@ -4,6 +4,10 @@ import Time
 import Types exposing (..)
 
 
+
+--rename toFORMAT?
+
+
 zeroPad : Int -> String
 zeroPad n =
     String.padLeft 2 '0' (String.fromInt n)
@@ -74,3 +78,25 @@ formatTime hour minute =
     zeroPad hour
         ++ ":"
         ++ zeroPad minute
+
+
+
+--end of calender
+
+--sub .10 prices do not display correctly. zeropad necessary
+penniesToPricestring : Pennies -> String
+penniesToPricestring (Pennies i) =
+    let
+        pennies =
+            String.fromInt i
+
+        strlen =
+            String.length pennies
+
+        penniesCost =
+            String.slice (strlen - 2) strlen pennies
+
+        poundsCost =
+            String.slice 0 (strlen - 2) pennies
+    in
+    poundsCost ++ "." ++ penniesCost

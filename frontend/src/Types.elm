@@ -65,6 +65,27 @@ type alias Availability =
     }
 
 
+type Userdata
+    = Pdata PaymentData
+    | DoNotUsedata ( Int, Int, Int ) --placeholder. no use at all
+
+
+type alias PaymentData =
+    { tickets : List Ticket
+    }
+
+
+type alias Ticket =
+    { text : String
+    , subtext : String
+    , price : Pennies
+    }
+
+
+type Pennies
+    = Pennies Int
+
+
 type alias Date =
     { year : Int
     , month : Int
@@ -89,9 +110,10 @@ type alias SeatId =
     , Char
     )
 
+
 mSeatId : Int -> Char -> SeatId
 mSeatId i c =
-    (i, c)
+    ( i, c )
 
 
 

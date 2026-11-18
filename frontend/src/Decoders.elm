@@ -116,3 +116,19 @@ seatDecoder =
     D.map2 mSeatId
         (D.field "column" D.int)
         (D.field "row" D.string |> D.andThen (\s -> D.succeed (Maybe.withDefault ' ' (List.head (String.toList s)))))
+
+paymentDataDecoder : D.Decoder PaymentData
+paymentDataDecoder =
+    D.map PaymentData
+        (D.field "tickets" (D.list ticketDecoder))
+
+ticketDecoder : D.Decoder Ticket
+ticketDecoder =
+    D.map3 Ticket
+        (D.field "text" D.string)
+        (D.field "subtext" D.string)
+        (D.field "price" penniesDecoder)
+
+penniesDecoder : D.Decoder Pennies
+penniesDecoder =
+    D.map Pennies D.int

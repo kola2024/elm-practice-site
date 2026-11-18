@@ -159,8 +159,6 @@ a.button {
     gap: 1rem;
 }
 
-/*layout must take priority over seats-info. right now seats-info always takes 50% of screen*/
-/*additionally, layout should shrink the buttons/layout div instead of wrapping or allowing seats to go offscreen*/
 .layout {
     grid-area: layout;
     min-width: 0;
@@ -211,4 +209,26 @@ a.button {
     display: flex;
     flex-direction: column;
     align-items: center;
+}
+
+.payment-main {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    grid-template-areas:
+        "payment-showing-info"
+        "payment-tickets"
+        "payment-confirm";
+    gap: 1rem;
+}
+
+.payment-showing-info {
+    grid-area: payment-showing-info;
+}
+
+.payment-tickets {
+grid-area: payment-tickets;
+}
+
+.payment-confirm {
+    grid-area: payment-confirm;
 }

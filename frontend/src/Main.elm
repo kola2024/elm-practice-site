@@ -69,6 +69,9 @@ loadRoute route =
         Showing id ->
             fetchAvailability id
 
+        Payment ->
+            fetchPaymentData
+
         _ ->
             Cmd.none
 
@@ -78,6 +81,14 @@ fetchAvailability id =
     Http.get
         { url = "/availability/" ++ String.fromInt id
         , expect = Http.expectJson GotAvailability D.unavailableDecoder
+        }
+
+
+fetchPaymentData : Cmd Msg
+fetchPaymentData =
+    Http.get
+        { url = "/paymentdata"
+        , expect = Http.expectJson GotPaymentData D.paymentDataDecoder
         }
 
 
@@ -91,6 +102,7 @@ type alias Model =
     , localDate : Date
     , cinema : Remote Cinema
     , availability : Remote Availability
+    , userdata : Remote Userdata
     }
 
 
@@ -105,6 +117,7 @@ init _ url key =
       , localDate = { year = 2026, month = 1, day = 1 }
       , cinema = Loading
       , availability = Loading
+      , userdata = Loading
       }
       --time: 1/1/26 00:00
     , Cmd.batch [ fetchCinema, loadRoute route ]
@@ -138,6 +151,7 @@ type Msg
     | Refetch
     | GotAvailability (Result Http.Error Unavailability)
     | SeatSelected Seat Availability
+    | GotPaymentData (Result Http.Error PaymentData)
 
 
 
@@ -160,8 +174,9 @@ update msg model =
                 route =
                     toRoute url
             in
-            ( { model | route = route }, loadRoute route )
+            ( { model | route = route, userdata = Loading }, loadRoute route )
 
+        -- userdata cleared every page
         GotCinema (Ok cinema) ->
             ( { model | cinema = Success cinema }, Cmd.none )
 
@@ -177,6 +192,13 @@ update msg model =
         GotAvailability (Err err) ->
             ( { model | availability = Failure err }, Cmd.none )
 
+        GotPaymentData (Ok pdata) ->
+            ( { model | userdata = Success (Pdata pdata) }, Cmd.none )
+
+        GotPaymentData (Err err) ->
+            ( { model | userdata = Failure err }, Cmd.none )
+
+        -- ugly and bad. i would think itd be better to pass in the showing and whatnot instead of double deriving. rn doesnt matter though
         SeatSelected seat avail ->
             case model.cinema of
                 Success cinema ->
@@ -265,6 +287,10 @@ view model =
     }
 
 
+
+-- unnecessary pass of many args?
+
+
 viewSite : Route -> Model -> Cinema -> Remote Availability -> Html Msg
 viewSite route model cinema remoteAvail =
     case route of
@@ -298,19 +324,95 @@ viewSite route model cinema remoteAvail =
         Payment ->
             case remoteAvail of
                 Success avail ->
-                    div []
-                        [ h1 [] [ text "under construction [gif of construction]" ]
-                        , p [] [ text (String.fromInt (Set.size avail.selected) ++ " tickets. Seats: " ++ String.join ", " (List.map (\( a, b ) -> String.fromInt a ++ String.fromChar b) (Set.toList avail.selected))) ]
-                        ]
+                    case model.userdata of
+                        Success userdata ->
+                            div []
+                                [ h1 [] [ text "under construction [gif of construction]" ]
+                                , p [] [ text (String.fromInt (Set.size avail.selected) ++ " tickets. Seats: " ++ String.join ", " (List.map (\( a, b ) -> String.fromInt a ++ String.fromChar b) (Set.toList avail.selected))) ]
+                                , viewPayment avail cinema userdata
+                                ]
 
-                Failure err ->
-                    h1 [] [ text "fail"]
+                        Loading ->
+                            div [] [ text "payment data loading" ]
+
+                        Failure _ ->
+                            div [] [ text "unable to connect to server" ]
+
+                Failure _ ->
+                    h1 [] [ text "fail" ]
 
                 Loading ->
-                    h1 [] [ text "loading "]
+                    h1 [] [ text "unable to find seat data. please go back " ]
 
         Unknown ->
             h1 [] [ text "this page should not exist. href is WRONG." ]
+
+
+{-| css plan:
+payment is split into 3 sections:
+showing info - generic info abt showing
+ticket select - select out of no of seats selected the ticket types
+confirm - total with button, leads to payment api pop up
+-}
+viewPayment : Availability -> Cinema -> Userdata -> Html Msg
+viewPayment avail cinema userdata =
+    let
+        emptyShowing : Showing
+        emptyShowing =
+            { id = 0, screen_id = 0, movie_id = 0, posix = Time.millisToPosix 0, flag = "" }
+
+        emptyMovie : Movie
+        emptyMovie =
+            { title = "", minutes = 0, release_year = 0, description = "", age_rating = "", image_link = "", trailer_link = "", id = 0 }
+
+        showing : Showing
+        showing =
+            case U.findById avail.showing_id cinema.showings of
+                Nothing ->
+                    Debug.log "SHOWING NOT FOUND"
+                        emptyShowing
+
+                Just s ->
+                    s
+
+        movie : Movie
+        movie =
+            case U.findById showing.movie_id cinema.movies of
+                Just m ->
+                    m
+
+                Nothing ->
+                    Debug.log "MOVIE NOT FOUND"
+                        emptyMovie
+    in
+    div [ Attr.class "payment-main" ]
+        [ div [ Attr.class "payment-showing-info" ]
+            [ h3 [] [ text (movie.title ++ " at " ++ C.formatDate (C.dateFromPosix Time.utc showing.posix)) ]
+            ]
+        , div [ Attr.class "payment-tickets" ]
+            [ div [] [ text "x/x tickets selected" ]
+            , div [] [ text "buttons" ] --N buttons where N is ticket types
+            , case userdata of
+                Pdata paymentData ->
+                    div [] (List.map viewTicket paymentData.tickets)
+
+                _ ->
+                    div [] [ text "fail" ]
+            ]
+        , div [ Attr.class "payment-confirm" ]
+            [ div [] [ text "$xx.xx" ]
+            , button [] [ text "Confirm" ]
+            ]
+        ]
+
+
+viewTicket : Ticket -> Html msg
+viewTicket ticket =
+    div [ Attr.class "ticket" ]
+        [ h5 [] [ text ticket.text ]
+        , p [] [ text ticket.subtext ]
+        , p [] [ text (C.penniesToPricestring ticket.price) ]
+        ]
 
 
 viewShowing : Showing -> Cinema -> Availability -> Html Msg
