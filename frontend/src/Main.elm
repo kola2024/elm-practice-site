@@ -177,6 +177,7 @@ type Msg
     | SeatSelected Seat Availability
     | GotPaymentData (Result Http.Error PaymentData)
     | TicketSelected Ticket Bool
+    | ConfirmTicketPayment
 
 
 
@@ -253,6 +254,8 @@ update msg model =
 
                 _ ->
                     ( model, Cmd.none )
+        ConfirmTicketPayment ->
+            ( model, Cmd.none )
 
 
 
@@ -450,7 +453,7 @@ viewPayment avail cinema userdata =
                 , div [ Attr.class "payment-confirm" ]
                     --dense! sums and formats price of all currently selected tickets
                     [ div [] [ text (C.penniesToPricestring (Pennies (List.foldl (\price acc -> acc + price) 0 (List.map (\(Pennies t) -> t) (List.map .price paymentData.selected_tickets))))) ]
-                    , button [] [ text "Confirm" ]
+                    , button (if Set.size avail.selected == List.length paymentData.selected_tickets then [Html.Events.onClick ConfirmTicketPayment] else []) [ text "Confirm" ]
                     ]
                 ]
 
