@@ -176,6 +176,7 @@ type Msg
     | GotAvailability (Result Http.Error Unavailability)
     | SeatSelected Seat Availability
     | GotPaymentData (Result Http.Error PaymentData)
+    | TicketSelected Ticket Bool
 
 
 
@@ -238,6 +239,21 @@ update msg model =
                 _ ->
                     ( model, Cmd.none )
 
+        TicketSelected ticket add ->
+            case model.userdata of
+                Success userdata ->
+                    case userdata of
+                        Pdata data ->
+                            case model.availability of
+                                Success avail ->
+                                    ( { model | userdata = Success (Pdata { data | selected_tickets = updateSelectedTicket data.selected_tickets avail.selected ticket add }) }, Cmd.none )
+                                _ -> ( model, Cmd.none )
+                        _ ->
+                            ( model, Cmd.none )
+
+                _ ->
+                    ( model, Cmd.none )
+
 
 
 -- returns an availability with only the selected seat inserted or removed from the selected set
@@ -284,6 +300,40 @@ updateSelected selected seatId =
 
     else
         Set.insert seatId selected
+
+
+updateSelectedTicket : List Ticket -> Set SeatId -> Ticket -> Bool -> List Ticket
+updateSelectedTicket selected_tickets total_tickets ticket add =
+    if add
+    then
+        if Set.size total_tickets > List.length selected_tickets then
+        
+            ticket :: selected_tickets
+            
+
+        else
+            selected_tickets
+
+    else
+        removeFromList selected_tickets ticket
+
+
+
+-- super cool! dont like recursion but it works here. alt solution would be to reorder the list (index 0 -> append) but elm lists are singly linked
+
+
+removeFromList : List a -> a -> List a
+removeFromList list elem =
+    case list of
+        [] ->
+            []
+
+        x :: xs ->
+            if x == elem then
+                xs
+
+            else
+                x :: removeFromList xs elem
 
 
 view : Model -> Browser.Document Msg
@@ -373,7 +423,7 @@ viewPayment avail cinema userdata =
         showing =
             case U.findById avail.showing_id cinema.showings of
                 Nothing ->
-                        prettyEmptyShowing()
+                    prettyEmptyShowing ()
 
                 Just s ->
                     s
@@ -385,21 +435,21 @@ viewPayment avail cinema userdata =
                     m
 
                 Nothing ->
-                        prettyEmptyMovie()
+                    prettyEmptyMovie ()
     in
     case userdata of
         Pdata paymentData ->
             div [ Attr.class "payment-main" ]
                 [ div [ Attr.class "payment-showing-info" ]
-                    [ h3 [] [ text (movie.title ++ " at " ++ C.formatDate (C.dateFromPosix Time.utc showing.posix)) ]
+                    [ h3 [] [ text (movie.title ++ " at " ++ C.formatTime Time.utc showing.posix ++ " on " ++ C.formatDate (C.dateFromPosix Time.utc showing.posix)) ]
                     ]
                 , div [ Attr.class "payment-tickets" ]
                     [ div [] [ text (String.fromInt (List.length paymentData.selected_tickets) ++ "/" ++ String.fromInt (Set.size avail.selected) ++ " tickets selected") ]
-                    , div [] [ text "buttons" ] --N buttons where N is ticket types
-                    , div [] (List.map viewTicket paymentData.tickets)
+                    , div [] (List.map viewTicket paymentData.ticket_types)
                     ]
                 , div [ Attr.class "payment-confirm" ]
-                    [ div [] [ text "$xx.xx" ]
+                    --dense! sums and formats price of all currently selected tickets
+                    [ div [] [ text (C.penniesToPricestring (Pennies (List.foldl (\price acc -> acc + price) 0 (List.map (\(Pennies t) -> t) (List.map .price paymentData.selected_tickets))))) ]
                     , button [] [ text "Confirm" ]
                     ]
                 ]
@@ -408,28 +458,27 @@ viewPayment avail cinema userdata =
             div [] [ text "payment data not present" ]
 
 
-viewTicket : Ticket -> Html msg
+viewTicket : Ticket -> Html Msg
 viewTicket ticket =
-    button [ Attr.class "ticket-button" ]
+    div [ Attr.class "ticket-button" ]
         [ h5 [] [ text ticket.text ]
         , p [] [ text ticket.subtext ]
         , p [] [ text (C.penniesToPricestring ticket.price) ]
+        , button [ Html.Events.onClick (TicketSelected ticket True) ] [ text "+" ]
+        , button [ Html.Events.onClick (TicketSelected ticket False) ] [ text "-" ]
         ]
 
 
 viewShowing : Showing -> Cinema -> Availability -> Html Msg
 viewShowing showing cinema avail =
     let
-        hhmm =
-            C.timeFromPosix Time.utc showing.posix
-
         screen =
             case U.findById showing.screen_id cinema.screens of
                 Just s ->
                     s
 
                 Nothing ->
-                    prettyEmptyScreen()
+                    prettyEmptyScreen ()
 
         movie =
             case U.findById showing.movie_id cinema.movies of
@@ -437,12 +486,12 @@ viewShowing showing cinema avail =
                     m
 
                 Nothing ->
-                    prettyEmptyMovie()
+                    prettyEmptyMovie ()
     in
     div [ Attr.class "seats-main" ]
         [ div [ Attr.class "seats-title" ]
             [ h1 [] [ text movie.title ]
-            , p [] [ text ("Screen " ++ String.fromInt screen.id ++ " at " ++ C.formatTime hhmm.hour hhmm.minute) ]
+            , p [] [ text ("Screen " ++ String.fromInt screen.id ++ " at " ++ C.formatTime Time.utc showing.posix) ]
             ]
         , viewLayout avail screen.layout
         , div [ Attr.class "seats-info" ]
@@ -596,13 +645,9 @@ viewFlag dayShowings flag =
 
 viewMovieShowing : Showing -> Html msg
 viewMovieShowing showing =
-    let
-        hhmm =
-            C.timeFromPosix Time.utc showing.posix
-    in
     div [ Attr.class "showing" ]
         [ a [ Attr.class "button", Attr.class "showing-button", Attr.href ("/showing/" ++ String.fromInt showing.id) ]
             [ text
-                (C.formatTime hhmm.hour hhmm.minute)
+                (C.formatTime Time.utc showing.posix)
             ]
         ]

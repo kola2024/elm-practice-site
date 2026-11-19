@@ -71,9 +71,8 @@ type Userdata
 
 
 type alias PaymentData =
-    { tickets : List Ticket
+    { ticket_types : List Ticket
     , selected_tickets : List Ticket
-
     }
 
 

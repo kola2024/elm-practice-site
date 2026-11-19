@@ -2,6 +2,8 @@ module Calender exposing (..)
 
 import Time
 import Types exposing (..)
+import Time exposing (toHour)
+import Time exposing (toMinute)
 
 
 
@@ -73,11 +75,11 @@ formatDate d =
     zeroPad d.day ++ "/" ++ zeroPad d.month ++ "/" ++ String.fromInt d.year
 
 
-formatTime : Int -> Int -> String
-formatTime hour minute =
-    zeroPad hour
+formatTime : Time.Zone -> Time.Posix -> String
+formatTime zone posix =
+    zeroPad (toHour zone posix)
         ++ ":"
-        ++ zeroPad minute
+        ++ zeroPad (toMinute zone posix)
 
 
 
