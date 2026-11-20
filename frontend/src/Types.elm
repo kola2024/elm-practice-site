@@ -73,6 +73,7 @@ type Userdata
 type alias PaymentData =
     { ticket_types : List Ticket
     , selected_tickets : List Ticket
+    , confirmationState : Maybe Bool -- true: confirmed, false: rejected, nothing: NA
     }
 
 
@@ -87,9 +88,11 @@ type alias Ticket =
 type Pennies
     = Pennies Int
 
+
 penniesToInt : Pennies -> Int
 penniesToInt (Pennies i) =
     i
+
 
 type alias Date =
     { year : Int

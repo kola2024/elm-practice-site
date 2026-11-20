@@ -125,8 +125,8 @@ parseSelectedTickets : List Ticket -> String
 parseSelectedTickets selected =
     -- tickets -> ints -> strings -> string
     List.map (\t -> t.id) selected
-    |> List.map (\i -> String.fromInt i)
-    |> String.concat
+        |> List.map (\i -> String.fromInt i)
+        |> String.concat
 
 
 
@@ -280,14 +280,35 @@ update msg model =
                 _ ->
                     ( model, Cmd.none )
 
-        ConfirmTicketPayment selected pennies  ->
-            ( model, fetchPaymentConfirmation selected pennies)
+        ConfirmTicketPayment selected pennies ->
+            ( model, fetchPaymentConfirmation selected pennies )
 
-        GotPaymentConfirmation (Ok i) ->
-            ( model, Cmd.none )
+        GotPaymentConfirmation (Ok b) ->
+            case model.userdata of
+                Success userdata ->
+                    case userdata of
+                        Pdata data ->
+                            ( { model | userdata = Success (Pdata { data | confirmationState = Just b }) }, Cmd.none )
 
-        GotPaymentConfirmation (Err err) ->
-            ( model, Cmd.none )
+                        _ ->
+                            ( model, Cmd.none )
+
+                _ ->
+                    ( model, Cmd.none )
+
+        --this a little strange. typically id do a model, none BUT i am reusing this for resetting the confirmation state
+        GotPaymentConfirmation (Err _) ->
+            case model.userdata of
+                Success userdata ->
+                    case userdata of
+                        Pdata data ->
+                            ( { model | userdata = Success (Pdata { data | confirmationState = Nothing }) }, Cmd.none )
+
+                        _ ->
+                            ( model, Cmd.none )
+
+                _ ->
+                    ( model, Cmd.none )
 
 
 
@@ -472,29 +493,38 @@ viewPayment avail cinema userdata =
     case userdata of
         Pdata paymentData ->
             let
-                ticketsTotal = Pennies (List.foldl (\price acc -> acc + price) 0 (List.map (\(Pennies t) -> t) (List.map .price paymentData.selected_tickets)))
+                ticketsTotal =
+                    Pennies (List.foldl (\price acc -> acc + price) 0 (List.map (\(Pennies t) -> t) (List.map .price paymentData.selected_tickets)))
             in
-            div [ Attr.class "payment-main" ]
-                [ div [ Attr.class "payment-showing-info" ]
-                    [ h3 [] [ text (movie.title ++ " at " ++ C.formatTime Time.utc showing.posix ++ " on " ++ C.formatDate (C.dateFromPosix Time.utc showing.posix)) ]
-                    ]
-                , div [ Attr.class "payment-tickets" ]
-                    [ div [] [ text (String.fromInt (List.length paymentData.selected_tickets) ++ "/" ++ String.fromInt (Set.size avail.selected) ++ " tickets selected") ]
-                    , div [] (List.map viewTicket paymentData.ticket_types)
-                    ]
-                , div [ Attr.class "payment-confirm" ]
-                    --dense! sums and formats price of all currently selected tickets
-                    [ div [] [ text (C.penniesToPricestring ticketsTotal) ]
-                    , button
-                        (if Set.size avail.selected == List.length paymentData.selected_tickets && List.length paymentData.selected_tickets > 0 then 
-                            [ Html.Events.onClick (ConfirmTicketPayment paymentData.selected_tickets ticketsTotal) ]
+            case paymentData.confirmationState of
+                Nothing ->
+                    div [ Attr.class "payment-main" ]
+                        [ div [ Attr.class "payment-showing-info" ]
+                            [ h3 [] [ text (movie.title ++ " at " ++ C.formatTime Time.utc showing.posix ++ " on " ++ C.formatDate (C.dateFromPosix Time.utc showing.posix)) ]
+                            ]
+                        , div [ Attr.class "payment-tickets" ]
+                            [ div [] [ text (String.fromInt (List.length paymentData.selected_tickets) ++ "/" ++ String.fromInt (Set.size avail.selected) ++ " tickets selected") ]
+                            , div [ Attr.class "ticket-buttons" ] (List.map viewTicket paymentData.ticket_types)
+                            ]
+                        , div [ Attr.class "payment-confirm" ]
+                            --dense! sums and formats price of all currently selected tickets
+                            [ div [] [ text (C.penniesToPricestring ticketsTotal) ]
+                            , button
+                                (if Set.size avail.selected == List.length paymentData.selected_tickets && List.length paymentData.selected_tickets > 0 then
+                                    [ Html.Events.onClick (ConfirmTicketPayment paymentData.selected_tickets ticketsTotal) ]
 
-                         else
-                            []
-                        )
-                        [ text "Confirm" ]
-                    ]
-                ]
+                                 else
+                                    []
+                                )
+                                [ text "Confirm" ]
+                            ]
+                        ]
+
+                Just confirmed ->
+                    if confirmed then
+                    div [] [ text "payment confirmed! enjoy"]
+                    else
+                    div [] [ text "payment denied. bombs imminent"]
 
         _ ->
             div [] [ text "payment data not present" ]
@@ -545,7 +575,7 @@ viewShowing showing cinema avail =
             ]
         , div [ Attr.class "seats-confirmation" ]
             [ p [] [ text (String.fromInt (Set.size avail.selected) ++ " tickets. Seats: " ++ String.join ", " (List.map (\( a, b ) -> String.fromInt a ++ String.fromChar b) (Set.toList avail.selected))) ]
-            , a [ Attr.href "../payment/" ] [ text "Confirm" ]
+            , if Set.size avail.selected > 0 then a [ Attr.href "../payment/" ] [ text "Confirm" ] else div [] []
             ]
 
         --, viewLayout details.availability.data
