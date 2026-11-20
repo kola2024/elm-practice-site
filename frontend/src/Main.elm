@@ -198,7 +198,7 @@ type Msg
     | SeatSelected Seat Availability
     | GotPaymentData (Result Http.Error PaymentData)
     | TicketSelected Ticket Bool
-    | ConfirmTicketPayment
+    | ConfirmTicketPayment (List Ticket) Pennies
     | GotPaymentConfirmation (Result Http.Error Bool)
 
 
@@ -280,8 +280,8 @@ update msg model =
                 _ ->
                     ( model, Cmd.none )
 
-        ConfirmTicketPayment ->
-            ( model, Cmd.none )
+        ConfirmTicketPayment selected pennies  ->
+            ( model, fetchPaymentConfirmation selected pennies)
 
         GotPaymentConfirmation (Ok i) ->
             ( model, Cmd.none )
@@ -471,6 +471,9 @@ viewPayment avail cinema userdata =
     in
     case userdata of
         Pdata paymentData ->
+            let
+                ticketsTotal = Pennies (List.foldl (\price acc -> acc + price) 0 (List.map (\(Pennies t) -> t) (List.map .price paymentData.selected_tickets)))
+            in
             div [ Attr.class "payment-main" ]
                 [ div [ Attr.class "payment-showing-info" ]
                     [ h3 [] [ text (movie.title ++ " at " ++ C.formatTime Time.utc showing.posix ++ " on " ++ C.formatDate (C.dateFromPosix Time.utc showing.posix)) ]
@@ -481,10 +484,10 @@ viewPayment avail cinema userdata =
                     ]
                 , div [ Attr.class "payment-confirm" ]
                     --dense! sums and formats price of all currently selected tickets
-                    [ div [] [ text (C.penniesToPricestring (Pennies (List.foldl (\price acc -> acc + price) 0 (List.map (\(Pennies t) -> t) (List.map .price paymentData.selected_tickets))))) ]
+                    [ div [] [ text (C.penniesToPricestring ticketsTotal) ]
                     , button
-                        (if Set.size avail.selected == List.length paymentData.selected_tickets then
-                            [ Html.Events.onClick ConfirmTicketPayment ]
+                        (if Set.size avail.selected == List.length paymentData.selected_tickets && List.length paymentData.selected_tickets > 0 then 
+                            [ Html.Events.onClick (ConfirmTicketPayment paymentData.selected_tickets ticketsTotal) ]
 
                          else
                             []

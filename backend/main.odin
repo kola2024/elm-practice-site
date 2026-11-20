@@ -238,8 +238,21 @@ get_payment_confirm :: proc(req: ^http.Request, res: ^http.Response) {
 	}
 	if sum == total_cost {
 		err := http.respond_json(res, true)
-		if err != nil do fmt.eprintln("json err:", err)
+		if err != nil {
+			http.respond(res, http.Status.Internal_Server_Error)
+			fmt.eprintln("json err:", err)
+		}
+		return
 	}
+	else {
+		err := http.respond_json(res, false)
+		if err != nil {
+			http.respond(res, http.Status.Internal_Server_Error)
+			fmt.eprintln("json err:", err)
+		}
+		return
+	}
+	http.respond(res, http.Status.Internal_Server_Error)
 
 
 }
