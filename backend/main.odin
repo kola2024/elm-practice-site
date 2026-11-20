@@ -70,16 +70,18 @@ SeatId :: struct {
 }
 
 PaymentData :: struct {
-	tickets: [dynamic]Ticket
+	tickets: [dynamic]Ticket,
 }
 
 Ticket :: struct {
-	text: string,
+	id:      int,
+	text:    string,
 	subtext: string,
-	price: int
+	price:   int,
 }
 
 cinema: Cinema
+payment_data: PaymentData
 
 CINEMA_JSON_DIR :: "../cinema.json"
 TICKETS_JSON_DIR :: "../tickets.json"
@@ -96,6 +98,20 @@ main :: proc() {
 		os.exit(1)
 	}
 
+	filebytes, rerr2 := os.read_entire_file_from_path(TICKETS_JSON_DIR, context.temp_allocator)
+	if rerr2 != nil {
+		fmt.println("unable to load tickets json")
+		os.exit(1)
+	}
+
+	if err := json.unmarshal(filebytes, &payment_data); err != nil {
+		fmt.println("unable to unmarshal ticket json")
+		os.exit(1)
+	}
+
+	assert(len(payment_data.tickets) < 10, "tickets cannot be more than 10")
+
+
 	router: http.Router
 	http.router_init(&router)
 	defer http.router_destroy(&router)
@@ -103,7 +119,7 @@ main :: proc() {
 	http.route_get(&router, "/all", http.handler(get_all)) //all
 	http.route_get(&router, "/availability/(%d+)", http.handler(get_avail))
 	http.route_get(&router, "/paymentdata", http.handler(get_payment_data))
-
+	http.route_get(&router, "/paymentConfirm/(%d+)/(%d+)", http.handler(get_payment_confirm))
 
 	//other requests serve files from the current folder , for now unnecessary
 	http.route_get(&router, "(.*)", http.handler(serve_files)) // <- works better maybe than below
@@ -186,20 +202,47 @@ make_avail :: proc(showing: Showing) -> TempAvailability {
 }
 
 get_payment_data :: proc(req: ^http.Request, res: ^http.Response) {
-	filebytes, rerr := os.read_entire_file_from_path(TICKETS_JSON_DIR, context.temp_allocator)
-	if rerr != nil {
-		http.respond(res, http.Status.Internal_Server_Error)
-		return
-	}
-	payment_data : PaymentData
-	if err := json.unmarshal(filebytes, &payment_data) ; err != nil {
-		http.respond(res, http.Status.Internal_Server_Error)
-		return
-	}
 	err := http.respond_json(res, payment_data)
 	if err != nil do fmt.eprintln("json merr:", err)
 }
 
+get_payment_confirm :: proc(req: ^http.Request, res: ^http.Response) {
+	total_cost, ok := strconv.parse_int(req.url_params[0])
+	if !ok {
+		http.respond(res, http.Status.Bad_Request)
+		return
+	}
+	tickets_as_string := (req.url_params[1])
+
+	tickets : [dynamic]Ticket
+	max_ticket_id := len(payment_data.tickets)
+
+	for char in tickets_as_string {
+		digit, ok := strconv.digit_to_int(char)
+		if !ok || digit > max_ticket_id {
+			http.respond(res, http.Status.Bad_Request)
+			return
+		}
+		
+		for t in payment_data.tickets {
+			if t.id == digit {
+				append(&tickets, t)
+				break
+			}
+		}
+	}
+
+	sum : int
+	for t in tickets {
+		sum += t.price
+	}
+	if sum == total_cost {
+		err := http.respond_json(res, true)
+		if err != nil do fmt.eprintln("json err:", err)
+	}
+
+
+}
 
 is_inside :: proc(root, path: string) -> bool {
 	if len(path) <= len(root) || !strings.has_prefix(path, root) do return false

@@ -77,7 +77,8 @@ type alias PaymentData =
 
 
 type alias Ticket =
-    { text : String
+    { id : Int
+    , text : String
     , subtext : String
     , price : Pennies
     }
@@ -86,6 +87,9 @@ type alias Ticket =
 type Pennies
     = Pennies Int
 
+penniesToInt : Pennies -> Int
+penniesToInt (Pennies i) =
+    i
 
 type alias Date =
     { year : Int

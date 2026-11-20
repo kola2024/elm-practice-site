@@ -19,11 +19,11 @@ notes for payment:
 
     where should prices and ticket data be sent from? assume request for now (or just send with cinema json)
 
-
+sending data to server seems 
 
 personal note: emojis in comments considered helpful .. use as many as possible
 
-
+note: Now that ticket has ID, can change how tickets are parsed or processed or whaetevr
 
 things i probably wont do:
 suppose it makes sense to add capability (eg. can do 3d)into layout/screen. but i dont really want to do that lol

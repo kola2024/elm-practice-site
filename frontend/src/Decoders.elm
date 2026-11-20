@@ -125,7 +125,8 @@ paymentDataDecoder =
 
 ticketDecoder : D.Decoder Ticket
 ticketDecoder =
-    D.map3 Ticket
+    D.map4 Ticket
+        (D.field "id" D.int)
         (D.field "text" D.string)
         (D.field "subtext" D.string)
         (D.field "price" penniesDecoder)
@@ -133,3 +134,7 @@ ticketDecoder =
 penniesDecoder : D.Decoder Pennies
 penniesDecoder =
     D.map Pennies D.int
+
+boolDecoder : D.Decoder Bool
+boolDecoder =
+    D.bool

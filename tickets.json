@@ -1,16 +1,19 @@
 {
     "tickets": [
         {
+            "id": 1,
             "text": "Adult",
             "subtext": "for ages 18+",
             "price": 2000
         },
         {
+            "id": 2,
             "text": "Child",
             "subtext": "for ages 5-17",
             "price": 1600
         },
         {
+            "id": 3,
             "text": "Student",
             "subtext": "for students owning a .edu email",
             "price": 1400

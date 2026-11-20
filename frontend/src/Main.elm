@@ -8,6 +8,7 @@ import Html exposing (..)
 import Html.Attributes as Attr exposing (selected)
 import Html.Events
 import Http
+import Json.Encode as E
 import Set exposing (Set)
 import Time
 import Types exposing (..)
@@ -100,12 +101,32 @@ fetchCinema =
         }
 
 
+
+-- no actual payment is done. just price is checked. if this was real would also pass a payment info struct of sorts
+
+
+fetchPaymentConfirmation : List Ticket -> Pennies -> Cmd Msg
+fetchPaymentConfirmation selected cost =
+    Http.get
+        { url = "/paymentConfirm/" ++ String.fromInt (penniesToInt cost) ++ "/" ++ parseSelectedTickets selected
+        , expect = Http.expectJson GotPaymentConfirmation D.boolDecoder
+        }
+
+
 parseUnavailability : Unavailability -> Availability
 parseUnavailability unavail =
     { showing_id = unavail.showing_id
     , unavailable = Set.fromList unavail.unavailable
     , selected = Set.empty
     }
+
+
+parseSelectedTickets : List Ticket -> String
+parseSelectedTickets selected =
+    -- tickets -> ints -> strings -> string
+    List.map (\t -> t.id) selected
+    |> List.map (\i -> String.fromInt i)
+    |> String.concat
 
 
 
@@ -178,6 +199,7 @@ type Msg
     | GotPaymentData (Result Http.Error PaymentData)
     | TicketSelected Ticket Bool
     | ConfirmTicketPayment
+    | GotPaymentConfirmation (Result Http.Error Bool)
 
 
 
@@ -248,13 +270,23 @@ update msg model =
                             case model.availability of
                                 Success avail ->
                                     ( { model | userdata = Success (Pdata { data | selected_tickets = updateSelectedTicket data.selected_tickets avail.selected ticket add }) }, Cmd.none )
-                                _ -> ( model, Cmd.none )
+
+                                _ ->
+                                    ( model, Cmd.none )
+
                         _ ->
                             ( model, Cmd.none )
 
                 _ ->
                     ( model, Cmd.none )
+
         ConfirmTicketPayment ->
+            ( model, Cmd.none )
+
+        GotPaymentConfirmation (Ok i) ->
+            ( model, Cmd.none )
+
+        GotPaymentConfirmation (Err err) ->
             ( model, Cmd.none )
 
 
@@ -307,12 +339,9 @@ updateSelected selected seatId =
 
 updateSelectedTicket : List Ticket -> Set SeatId -> Ticket -> Bool -> List Ticket
 updateSelectedTicket selected_tickets total_tickets ticket add =
-    if add
-    then
+    if add then
         if Set.size total_tickets > List.length selected_tickets then
-        
             ticket :: selected_tickets
-            
 
         else
             selected_tickets
@@ -453,7 +482,14 @@ viewPayment avail cinema userdata =
                 , div [ Attr.class "payment-confirm" ]
                     --dense! sums and formats price of all currently selected tickets
                     [ div [] [ text (C.penniesToPricestring (Pennies (List.foldl (\price acc -> acc + price) 0 (List.map (\(Pennies t) -> t) (List.map .price paymentData.selected_tickets))))) ]
-                    , button (if Set.size avail.selected == List.length paymentData.selected_tickets then [Html.Events.onClick ConfirmTicketPayment] else []) [ text "Confirm" ]
+                    , button
+                        (if Set.size avail.selected == List.length paymentData.selected_tickets then
+                            [ Html.Events.onClick ConfirmTicketPayment ]
+
+                         else
+                            []
+                        )
+                        [ text "Confirm" ]
                     ]
                 ]
 
