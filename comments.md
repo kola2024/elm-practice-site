@@ -14,24 +14,52 @@ tomrrow
 1767382200 - 19:30
 
 
-notes for payment:
-    send request to backend, when accepted display confirmation otherwise load (easy) ALSO importantly verify that seats are ok and payment is correct price, send back the actual price via http
-
-    where should prices and ticket data be sent from? assume request for now (or just send with cinema json)
-
-sending data to server seems 
 
 personal note: emojis in comments considered helpful .. use as many as possible
 
 note: Now that ticket has ID, can change how tickets are parsed or processed or whaetevr
 
 things i probably wont do:
-suppose it makes sense to add capability (eg. can do 3d)into layout/screen. but i dont really want to do that lol
-but honestly the above wouldnt be too bad ^ as it can only be checked in json verifier
+        suppose it makes sense to add capability (eg. can do 3d)into layout/screen. but i dont really want to do that lol
+        but honestly the above wouldnt be too bad ^ as it can only be checked in json verifier
 
-major things:
-    if necessary, can put views into own files, separated by page.
+    
 
+
+big info for refactoring:
+        if necessary, can put views into own files, separated by page.
+
+        you can inline a record as a function argument! this is amazing for refactior. example:
+                this:
+                    viewSite : Route -> Model -> Cinema -> Remote Availability -> Html Msg
+                turns to this:
+                    viewSite : 
+                    { route : Route
+                    , model : Model
+                    , cinema : Cinema
+                    , rAvail : Remote Availability
+                    } -> Html Msg
+
+                and called like:
+                    viewSite model.route model cinema model.availability
+                vs:
+                    viewSite 
+                        { route = model.route
+                        , model = model
+                        , cinema = cinema
+                        , rAvail = model.availability
+                        }
+
+                and accessed like:
+                    viewSite route model cinema remoteAvail =
+                        viewSomethingOrOther cinema (getAvailability remoteAvail)
+                vs:
+                    viewSite args = --args/config be excusable despite how vague it is
+                        viewSomethingOrOther args.cinema (getAvailability args.rAvail)
+
+        dicts to be used instead of list. (probably) O(1) over O(n). this.. doesnt really matter with such low amount of data so dont worry about it but just a thought for finale 
+
+        crappy prettyEmpty fallback values that do not really trigger can be removed if ids are just resolved higher up.. the original reasoning why this wasnt done was that it clutters args.. but if inline record as function args is impld then this actually becomes so freaking easy 🫡
 
 WHAT IF: avail req arrives on new page? match id vs http id
 
@@ -52,12 +80,18 @@ css:
     feels weird when not zoomed in on desktop ratio. mobile is fine. guess its ok since its a mobile first? i wonder if can set default zxoom
 
 
+minor error handling:
+    when ticket selection page has 0/0 tickets, instead display empty error div
+    age rating should just be a bordered div rather than a button
+
 final things:
     site just does a one time ask for all data right now.
     frontend/src is exposed. this isnt really an issue but probably remove for final unless dont care.
     remove times that have already gone by in website (?)
     hardcoded timezone
     think about json editor
+
+    AT END: make it so randomly http_return on backend randomly fails for testing purposes
 
 future:
 storing time as posix is ok.. but i think Y, M, D, H, M would be better? especially for a small project like this. maybe not?

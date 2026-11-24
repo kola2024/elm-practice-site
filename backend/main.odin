@@ -268,7 +268,8 @@ is_file :: proc(path: string) -> bool {
 }
 
 
-//@PROD - potentially dangerous. maybe run from container ?
+// i am now 99% confident arbritary file access is not possible. extensive testing has shut down escape chars and whatnot.
+// a whitelist may ensure 100% safety
 serve_files :: proc(req: ^http.Request, res: ^http.Response) {
 	raw := req.url_params[0]
 

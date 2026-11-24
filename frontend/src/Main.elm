@@ -8,7 +8,6 @@ import Html exposing (..)
 import Html.Attributes as Attr exposing (selected)
 import Html.Events
 import Http
-import Json.Encode as E
 import Set exposing (Set)
 import Time
 import Types exposing (..)
@@ -522,9 +521,22 @@ viewPayment avail cinema userdata =
 
                 Just confirmed ->
                     if confirmed then
-                    div [] [ text "payment confirmed! enjoy"]
+                        div []
+                            [ h1 [ Attr.class "centered-heading" ] [ text "payment confirmed" ]
+                            , img [ Attr.class "qr-code-image", Attr.src "../assets/demo/fake_qr.png" ] []
+                            , p [ Attr.class "qr-code-subtext" ]
+                                [ text ("showing for " ++ movie.title)
+                                , br [] []
+                                , text (C.formatTime Time.utc showing.posix)
+                                , br [] []
+                                , text (C.formatDate (C.dateFromPosix Time.utc showing.posix))
+                                , br [] []
+                                , text ("Seats: " ++ String.join ", " (List.map (\( a, b ) -> String.fromInt a ++ String.fromChar b) (Set.toList avail.selected)))
+                                ]
+                            ]
+
                     else
-                    div [] [ text "payment denied. bombs imminent"]
+                        div [] [ text "payment denied. please go back and try again. if problem persists please contact owner" ]
 
         _ ->
             div [] [ text "payment data not present" ]
@@ -575,7 +587,11 @@ viewShowing showing cinema avail =
             ]
         , div [ Attr.class "seats-confirmation" ]
             [ p [] [ text (String.fromInt (Set.size avail.selected) ++ " tickets. Seats: " ++ String.join ", " (List.map (\( a, b ) -> String.fromInt a ++ String.fromChar b) (Set.toList avail.selected))) ]
-            , if Set.size avail.selected > 0 then a [ Attr.href "../payment/" ] [ text "Confirm" ] else div [] []
+            , if Set.size avail.selected > 0 then
+                a [ Attr.href "../payment/" ] [ text "Confirm" ]
+
+              else
+                div [] []
             ]
 
         --, viewLayout details.availability.data

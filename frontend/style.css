@@ -243,3 +243,16 @@ grid-area: payment-tickets;
     border: 1px solid black;
     padding: 10px;
 }
+
+.centered-heading {
+    text-align: center;
+}
+
+.qr-code-image, .qr-code-subtext {
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.qr-code-image {
+    width: 30vw;
+}
