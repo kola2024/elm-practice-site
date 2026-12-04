@@ -223,7 +223,7 @@ get_payment_confirm :: proc(req: ^http.Request, res: ^http.Response) {
 			http.respond(res, http.Status.Bad_Request)
 			return
 		}
-		
+
 		for t in payment_data.tickets {
 			if t.id == digit {
 				append(&tickets, t)

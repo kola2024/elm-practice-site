@@ -117,12 +117,14 @@ seatDecoder =
         (D.field "column" D.int)
         (D.field "row" D.string |> D.andThen (\s -> D.succeed (Maybe.withDefault ' ' (List.head (String.toList s)))))
 
+
 paymentDataDecoder : D.Decoder PaymentData
 paymentDataDecoder =
     D.map3 PaymentData
         (D.field "tickets" (D.list ticketDecoder))
         (D.succeed [])
         (D.succeed Nothing)
+
 
 ticketDecoder : D.Decoder Ticket
 ticketDecoder =
@@ -132,9 +134,11 @@ ticketDecoder =
         (D.field "subtext" D.string)
         (D.field "price" penniesDecoder)
 
+
 penniesDecoder : D.Decoder Pennies
 penniesDecoder =
     D.map Pennies D.int
+
 
 boolDecoder : D.Decoder Bool
 boolDecoder =

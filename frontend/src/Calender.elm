@@ -1,9 +1,7 @@
 module Calender exposing (..)
 
-import Time
+import Time exposing (toHour, toMinute)
 import Types exposing (..)
-import Time exposing (toHour)
-import Time exposing (toMinute)
 
 
 
@@ -84,8 +82,9 @@ formatTime zone posix =
 
 
 --end of calender
-
 --sub .10 prices do not display correctly. zeropad necessary
+
+
 penniesToPricestring : Pennies -> String
 penniesToPricestring (Pennies i) =
     let

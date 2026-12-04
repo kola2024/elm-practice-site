@@ -78,6 +78,8 @@ css:
         dont shrink seats on wide or fix this somehow
         center confirmation
     feels weird when not zoomed in on desktop ratio. mobile is fine. guess its ok since its a mobile first? i wonder if can set default zxoom
+    image below movie name in cards
+    
 
 
 minor error handling:
