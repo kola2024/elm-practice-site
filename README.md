@@ -2,6 +2,7 @@ build:
 - odin-http is not included in this repo. install: https://github.com/laytan/odin-http
 ( this is now deprecated as odin has http vendor lib now)
 - windows, gitbash/ mingw64 used to build
+- FRONTEND_ROOT string is enved so will need to add that
 
 ive pretty much abandoned this as i finished all the functionality i was trying to accomplish and lost the will to refactor or improve
 
